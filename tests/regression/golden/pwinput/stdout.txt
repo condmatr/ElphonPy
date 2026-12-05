@@ -1,1 +1,0 @@
-SCF input file written to scf

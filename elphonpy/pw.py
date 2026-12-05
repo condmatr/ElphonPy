@@ -1,4 +1,6 @@
+import logging
 import os
+import warnings
 import re
 import numpy as np
 import math
@@ -9,6 +11,8 @@ from pymatgen.core.lattice import Lattice
 from pymatgen.core.periodic_table import Element
 from pymatgen.core.structure import Structure
 from pymatgen.util.io_utils import clean_lines
+
+logger = logging.getLogger(__name__)
 
 # A portion of these functions were adapted from pymatgen.io.pwscf, whose author is Shyue Ping Ong. 
 
@@ -37,7 +41,7 @@ def get_ibrav_celldm(structure, get_primitive=True):
     sg_sym = sga.get_space_group_symbol()
     lat = structure.lattice
     dict_ = dict()
-    print("Trying ibrav identification: System = ", crys_sys, sg_sym[0])
+    logger.info("ibrav identification: crystal system %s, centring %s", crys_sys, sg_sym[0])
 
     if crys_sys == 'cubic' and sg_sym[0] == 'P':
         dict_ = {'ibrav':1,
@@ -91,7 +95,8 @@ def get_ibrav_celldm(structure, get_primitive=True):
                  'celldm(6)': np.cos(angles[0]*(np.pi/180))}
 
     else:
-        print("Your system's ibrav is not built into the software yet, ibrav is set to 0.")
+        warnings.warn(f"Automatic ibrav is not implemented for this structure ({crys_sys} {sg_sym}); "
+                      "using ibrav = 0.", stacklevel=2)
         dict_ = {'ibrav':0}
             
     return dict_
@@ -667,11 +672,7 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
         workdir (str): target directory for writing SCF input file.
     """
     
-    if workdir != './':
-        try:
-            os.mkdir(workdir)
-        except OSError as error:
-            print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
@@ -694,7 +695,7 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
     
     scf_calc.write_file(f'{workdir}/{prefix}_scf.in')
     
-    print(f'SCF input file written to {workdir}')
+    logger.info('SCF input file written to %s', workdir)
 
 def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./nscf'):
     """
@@ -709,11 +710,7 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
         workdir (str): target directory for writing SCF input file.
     """
-    if workdir != './':
-        try:
-            os.mkdir(workdir)
-        except OSError as error:
-            print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
@@ -729,7 +726,6 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
         pmd['system'].update({'ecutrho':min_ecutrho*multE})
     
     if 'kpoint_mode' in pmd.keys() and pmd['kpoint_mode'] == 'automatic':
-        print('automatic k-points selected')
         nscf_calc = PWInput(structure=structure, pseudo=pseudopotentials,
                             control=pmd['control'], electrons=pmd['electrons'],
                             system=pmd['system'],kpoints_mode=pmd['kpoint_mode'],
@@ -770,7 +766,7 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
             for i in dense_k_grid:
                 f.write(f'  {i[0]:.8f}  {i[1]:.8f}  {i[2]:.8f}  {1/total_k:.4e}\n')
     
-    print(f'NSCF input file written to {workdir}')
+    logger.info('NSCF input file written to %s', workdir)
     
 def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./relax'):
     """
@@ -785,11 +781,7 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
         workdir (str): target directory for writing SCF input file.
     """
-    if workdir != './':
-        try:
-            os.makedirs(workdir)
-        except OSError as error:
-            print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
@@ -925,13 +917,13 @@ def read_relax_output(prefix, workdir='./relax', out_filename=None, cif_dir=None
         coords_are_cartesian=False  # atomic positions are provided in crystal (fractional) coordinates
     )
     
-    print(structure)
+    logger.info('Structure read from %s:\n%s', file_path, structure)
     
     # Convert to the primitive structure if requested.
     if get_primitive:
         structure = SpacegroupAnalyzer(structure).find_primitive()
     else:
-        print('Primitive structure not chosen. Please double check your celldm and ibrav if using this structure in your next calculation.')
+        logger.info('Primitive structure not chosen. Please double check your celldm and ibrav if using this structure in your next calculation.')
     
     # Save the structure to a CIF file.
     structure.to(filename=f'{save_cif_dir}/{filename}.cif')

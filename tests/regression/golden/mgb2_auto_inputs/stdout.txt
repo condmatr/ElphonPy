@@ -1,6 +1,0 @@
-Trying ibrav identification: System =  hexagonal P
-SCF input file written to scf
-Trying ibrav identification: System =  hexagonal P
-NSCF input file written to nscf
-Trying ibrav identification: System =  hexagonal P
-SCF input file written to scf_nbb2

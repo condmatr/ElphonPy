@@ -1,3 +1,4 @@
+import logging
 import os
 import numpy as np
 import pandas as pd
@@ -5,6 +6,8 @@ import matplotlib.pyplot as plt
 from elphonpy.pseudo import get_pseudos
 from elphonpy.pw import get_ibrav_celldm, PWInput, to_str
 from elphonpy.bands import join_last_to_first_latex
+
+logger = logging.getLogger(__name__)
 
 def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ph, multE=1.0, workdir='./phonons'):
     """
@@ -20,10 +23,7 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in scf_param_dict.
         workdir (str): target directory for writing SCF + PH input files. (default: './phonons').
     """
-    try:
-        os.mkdir(f'{workdir}')
-    except OSError as error:
-        print(error)
+    os.makedirs(f'{workdir}', exist_ok=True)
         
     pmd_scf = param_dict_scf
     if 'ibrav' not in pmd_scf['system'].keys():
@@ -45,7 +45,7 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
                                kpoints_shift=pmd_scf.get('kpoint_shift', (0, 0, 0)))
     
     scf_calc.write_file(f'{workdir}/{prefix}_scf.in')
-    print(f'SCF input file written to {workdir}')
+    logger.info('SCF input file written to %s', workdir)
     
     pmd_ph = param_dict_ph
     
@@ -58,7 +58,7 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
             f.write(f'  {item[0]}={to_str(item[1])}' + ',\n')
         f.write(' /\n')
     
-    print(f'PH input file written to {workdir}')
+    logger.info('PH input file written to %s', workdir)
     
 def q2r(prefix, qlist, workdir='./phonons'):
     """
@@ -84,7 +84,7 @@ def q2r(prefix, qlist, workdir='./phonons'):
     
     fc_file_str = q2r_dict['flfrc']
     
-    print(f'Saving {workdir}/q2r.in file for calculation of force constants, this will output force constants file {workdir}/{fc_file_str}')
+    logger.info('Writing %s/q2r.in; q2r.x will write force constants to %s/%s', workdir, workdir, fc_file_str)
     
     out = []
 
@@ -148,7 +148,7 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
             qpi = qpoints_out[i]
             f.write(f'    {qpi[0]:.10f}  {qpi[1]:.10f}  {qpi[2]:.10f}' + ' 1\n')
     
-    print(f'Saving matdyn.in file for calculation of phonon dispersion, this will output the phonon dispersion file {phonon_file_str}')
+    logger.info('Writing %s/matdyn.in; matdyn.x will write the phonon dispersion to %s', workdir, phonon_file_str)
             
 def plot_phonons(prefix, kpath_dict, axis=None, workdir='./phonons', **kwargs):
     """

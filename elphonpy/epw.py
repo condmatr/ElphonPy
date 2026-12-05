@@ -1,6 +1,9 @@
+import logging
 import os
 import pandas as pd
 from elphonpy.pw import scf_input_gen, nscf_input_gen, to_str
+
+logger = logging.getLogger(__name__)
 
 def epw_wdata(param_dict_epw, wannier_plot, kpath_dict):
     """
@@ -64,10 +67,7 @@ or modified to similar standard.
         workdir (str): target directory for writing SCF input file.
     """
     
-    try:
-        os.mkdir(f'{workdir}')
-    except OSError as error:
-        print(error)
+    os.makedirs(f'{workdir}', exist_ok=True)
         
     scf_input_gen(prefix, structure, pseudo_dict, param_dict_scf, multE=multE, workdir=workdir)
     nscf_input_gen(prefix, structure, pseudo_dict, param_dict_nscf, multE=multE, workdir=workdir)
@@ -198,13 +198,13 @@ def plot_wannier_dft_bands(prefix, band_kpath_dict, fermi_e=0, reduce_wann=1, ba
     if savefig == True:
         plt.savefig(f'{wann_dir}/{prefix}_DFT_wann_bands.png')
 
-def read_a2f(filename, print_info=True):
+def read_a2f(filename, print_info=False):
     """
     Reads a2F (or a2F_tr) file output from EPW, returns dataframe object, and prints calculation parameter info.
 
     Args:
         filename (str): Path to directory and filename for a2f file output from epw.x calculation.
-        print_info (bool): Whether or not to print electronic smearing, fermi window, and summed EPC.
+        print_info (bool): Whether to print electronic smearing, Fermi window, and summed EPC (default: False).
 
     Returns:
         a2f_df (pandas DataFrame): Dataframe containing parsed a2F data.
@@ -265,7 +265,7 @@ def allen_dynes(freq, a2f, mu=None):
         for mu in np.arange(0.08,0.21,0.01):
             tc = (ol*11.6/1.2) * np.exp((-1.04*(1+lamb))/(lamb-(mu*(1+0.62*lamb)))) 
             Tc.append(tc)
-        print('mu* = ', mu, 'Tc = ', Tc, ' K') 
+        logger.info('Allen-Dynes Tc for mu* = 0.08 ... 0.20: %s K', Tc)
 
     return ol, lamb, lambda_values, Tc
 
@@ -273,7 +273,6 @@ def allen_dynes(freq, a2f, mu=None):
 def get_degaussw_degaussq(files):
     degaussw = [] # empty list for electronic smearings
     degaussq = [] # empty list for phonon smearings
-    print(files)
     for j, file_path in enumerate(files): # for each file passed to the function
         # read file
         with open(file_path, 'r') as file: 
@@ -302,7 +301,7 @@ def plot_a2f_file(prefix, filename, degaussw, degaussq_list, dim_a2f=[2,5],
     import matplotlib.pyplot as plt
     
     if dim_a2f is None: # Rows and columns of figure, 10 q smearings in file by default
-        print('Provide dimensions of subplot array for a2f')
+        raise ValueError('dim_a2f must give the [rows, columns] of the subplot grid, e.g. [2, 5]')
 
     # set column names of dataframe and make dataframe
     col_names = ['freq'] + [f'phsmear_{x:.3f}' for x in degaussq_list]

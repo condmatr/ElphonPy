@@ -1,3 +1,4 @@
+import logging
 import re
 import os
 import subprocess
@@ -6,6 +7,8 @@ import numpy as np
 import json
 from elphonpy.pw import PWInput, get_ibrav_celldm
 from elphonpy.pseudo import get_pseudos
+
+logger = logging.getLogger(__name__)
 
 
 def distance_kpt_spacing(high_sym_kpoints, line_density):
@@ -128,9 +131,7 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
 
         if not np.allclose(kpt, kp_arrays[i+1], rtol=1e-08,atol=1e-08):
             kpt_out.append(kpt.tolist())
-            # print(True)
         if np.allclose(kpt, path_kp[j], rtol=1e-08,atol=1e-08):
-            # print(kpt)
             if i == 0:
                 kp_sym_idx.append(0)
             else:
@@ -165,10 +166,7 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
         line_density (float): density of points along path per reciprocal unit distance.
         workdir (str): target directory for writing SCF + NSCF bands input files. (default: './phonons').
     """
-    try:
-        os.mkdir(workdir)
-    except OSError as error:
-        print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd_scf = param_dict_scf
     pmd_bands = param_dict_bands
@@ -291,7 +289,6 @@ def parse_filband(filband, npl=10, save=True, save_dir='./bands'):
     band_names = [str(x) for x in range(0,nbnd)]
     for name in band_names:
         col_names.append(name)
-    print(col_names)
     bands_df = pd.DataFrame(np.hstack((recip.reshape(-1,1), eig)), columns=col_names)
     
     if save == True:

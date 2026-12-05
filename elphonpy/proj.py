@@ -1,3 +1,4 @@
+import logging
 import os
 import re
 import glob
@@ -6,6 +7,8 @@ from elphonpy.pw import scf_input_gen, nscf_input_gen, to_str
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+
+logger = logging.getLogger(__name__)
 
 def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_nscf, param_dict_proj, multE=1.0, workdir='./proj'):
     """
@@ -24,10 +27,7 @@ def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ns
         workdir (str): target directory for writing SCF input file.
     """
     
-    try:
-        os.mkdir(f'{workdir}')
-    except OSError as error:
-        print(error)
+    os.makedirs(f'{workdir}', exist_ok=True)
 
     scf_input_gen(prefix, structure, pseudo_dict, param_dict_scf, multE=multE, workdir=workdir)
     nscf_input_gen(prefix, structure, pseudo_dict, param_dict_nscf, multE=multE, workdir=workdir)
@@ -65,7 +65,7 @@ def scdm_proj_fit(prefix, proj_dir='./proj'):
     plt.plot(mu, func(mu, mu_opt, sigma_opt), c='r')
     plt.savefig(f'{proj_dir}/{prefix}_proj.png')
 
-    print(f'mu_fit = {mu_fit}\nmu_opt = {mu_opt}\nsigma_opt = {sigma_opt}')
+    logger.info('mu_fit = %s, mu_opt = %s, sigma_opt = %s', mu_fit, mu_opt, sigma_opt)
 
     with open(f'{proj_dir}/proj_fit.dat', 'w+') as f:
         f.write('mu_fit mu_opt sigma_opt\n')
