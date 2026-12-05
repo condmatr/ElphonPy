@@ -383,11 +383,11 @@ def structure_utils(ctx):
 
     pd_ = pseudo_dict()
     for name in ('nb', 'mgb2', 'labi3', 'ti_omega'):
-        ctx.call(f'{name}.get_pseudos', get_pseudos, structs[name], pd_, copy_pseudo=False)
+        ctx.call(f'{name}.get_pseudos', get_pseudos, structs[name], pd_)
     # B (43/325 Ry) + Nb (47/266 Ry): the largest ecutrho belongs to the alphabetically first element
     nbb2 = Structure(Lattice.hexagonal(3.11, 3.27), ['Nb', 'B', 'B'],
                      [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
-    ctx.call('nbb2.get_pseudos', get_pseudos, nbb2, pd_, copy_pseudo=False)
+    ctx.call('nbb2.get_pseudos', get_pseudos, nbb2, pd_)
     valence = {'Mg': {'num_valence': 10}, 'B': {'num_valence': 3}}
     ctx.call('mgb2.get_num_valence', get_num_valence, structs['mgb2'], valence)
 
@@ -413,7 +413,7 @@ def nb_relax(ctx):
     from elphonpy.pw import relax_input_gen
     d = nb_dicts()
     ctx.call('relax_input_gen', relax_input_gen, 'Nb', nb_structure(), pseudo_dict(), d['relax'],
-             workdir='60_GPa/relax', copy_pseudo=False)
+             workdir='60_GPa/relax')
     ctx.rec('dict_after.relax', d['relax'])
 
 
@@ -424,7 +424,7 @@ def nb_phonons(ctx):
     d = nb_dicts()
     s = nb_structure()
     ctx.call('phonon_input_gen', phonon_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d['scf'],
-             param_dict_ph=d['ph'], multE=1.0, workdir='phonons', copy_pseudo=False)
+             param_dict_ph=d['ph'], multE=1.0, workdir='phonons')
     ctx.rec('dict_after.scf', d['scf'])
     ctx.rec('dict_after.ph', d['ph'])
     fc = ctx.call('q2r', q2r, 'Nb', [6, 6, 6], workdir='phonons')
@@ -442,7 +442,7 @@ def nb_bands(ctx):
     kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, copy.deepcopy(NB_PATH_TEX),
                      line_density=101, filpath='kpath.json')
     ctx.call('bands_input_gen', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d['scf'],
-             param_dict_bands=d['bands'], kpath_dict=kpath, copy_pseudo=False, workdir='bands')
+             param_dict_bands=d['bands'], kpath_dict=kpath, workdir='bands')
     ctx.rec('dict_after.scf', d['scf'])
     ctx.rec('dict_after.bands', d['bands'])
 
@@ -451,7 +451,7 @@ def nb_bands(ctx):
     for key in ('scf', 'bands'):
         d2[key]['system'].pop('ecutrho')
     ctx.call('bands_input_gen.auto_ecutrho', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d2['scf'],
-             param_dict_bands=d2['bands'], kpath_dict=kpath, copy_pseudo=False,
+             param_dict_bands=d2['bands'], kpath_dict=kpath,
              workdir='bands_auto_ecutrho')
     ctx.rec('dict_after.auto_ecutrho.scf', d2['scf'])
 

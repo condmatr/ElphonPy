@@ -6,7 +6,7 @@ from elphonpy.pseudo import get_pseudos
 from elphonpy.pw import get_ibrav_celldm, PWInput, to_str
 from elphonpy.bands import get_simple_kpath, join_last_to_first_latex
 
-def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ph, multE=1.0, workdir='./phonons', copy_pseudo=False):
+def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ph, multE=1.0, workdir='./phonons'):
     """
     Prepares input file for QE Phonons calculation, writes input file to workdir. 
 
@@ -19,7 +19,6 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
         param_dict_ph  (dict): A dict containing sections for SCF calculation input file ('inputph').
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in scf_param_dict.
         workdir (str): target directory for writing SCF + PH input files. (default: './phonons').
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo". (default: False).
     """
     try:
         os.mkdir(f'{workdir}')
@@ -31,7 +30,7 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
         celldm_dict = get_ibrav_celldm(structure)
         pmd_scf['system'].update(celldm_dict)
         
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
     
     pmd_scf['control'].update({'prefix':str(prefix).lower()})
     
@@ -119,7 +118,7 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
     
     from pymatgen.core.composition import Element
     
-    pseudopotentials = get_pseudos(structure, pseudo_dict, copy_pseudo=False)
+    pseudopotentials = get_pseudos(structure, pseudo_dict)
     pseudopotentials = pseudopotentials[0]
 
     matdyn_dict = {'asr':'simple',

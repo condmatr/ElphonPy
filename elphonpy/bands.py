@@ -191,7 +191,7 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
     return kpath_dict
 
 
-def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_bands, kpath_dict, multE=1.0, workdir='./bands', copy_pseudo=False):
+def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_bands, kpath_dict, multE=1.0, workdir='./bands'):
     """
     Prepares input files for QE Bands calculation, writes input file to workdir. 
 
@@ -206,7 +206,6 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in scf_param_dict.
         line_density (float): density of points along path per reciprocal unit distance.
         workdir (str): target directory for writing SCF + NSCF bands input files. (default: './phonons').
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo". (default: False).
     """
     try:
         os.mkdir(workdir)
@@ -216,7 +215,7 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
     pmd_scf = param_dict_scf
     pmd_bands = param_dict_bands
 
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
     
     if 'celldm(1)' and 'ibrav' not in pmd_scf['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)

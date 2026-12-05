@@ -3,11 +3,10 @@ import re
 import glob
 import subprocess
 from elphonpy.pw import scf_input_gen, nscf_input_gen, to_str
-from elphonpy.pseudo import get_pseudos 
 import pandas as pd
 import numpy as np
 
-def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_nscf, param_dict_proj, multE=1.0, workdir='./proj', copy_pseudo=False):
+def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_nscf, param_dict_proj, multE=1.0, workdir='./proj'):
     """
     Prepares input file for projwfc calculation, writes input file to workdir. 
 
@@ -22,7 +21,6 @@ def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ns
         wannier_plot (bool): Whether to plot Wannier Function representation of bands after wannierization. (default: True)
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
     
     try:
@@ -30,10 +28,8 @@ def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ns
     except OSError as error:
         print(error)
 
-    scf_input_gen(prefix, structure, pseudo_dict, param_dict_scf, multE=multE, workdir=workdir, copy_pseudo=copy_pseudo)
-    nscf_input_gen(prefix, structure, pseudo_dict, param_dict_nscf, multE=multE, workdir=workdir, copy_pseudo=False)
-    
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    scf_input_gen(prefix, structure, pseudo_dict, param_dict_scf, multE=multE, workdir=workdir)
+    nscf_input_gen(prefix, structure, pseudo_dict, param_dict_nscf, multE=multE, workdir=workdir)
     
     with open(f'{workdir}/{prefix}_proj.in', 'w+') as f:
         f.write('&projwfc\n')

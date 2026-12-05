@@ -670,7 +670,7 @@ def automatic_kppa(structure, kppa):
     return tuple(num_div)
         
 
-def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./scf',copy_pseudo=False):
+def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./scf'):
     
     """
     Prepares input file for QE SCF calculation, writes input file to workdir. 
@@ -683,7 +683,6 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
             and an optional 'kpoint_shift'.
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
     
     if workdir != './':
@@ -694,7 +693,7 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
         
     if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)
@@ -718,7 +717,7 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
     
     print(f'SCF input file written to {workdir}')
 
-def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./nscf', copy_pseudo=False):
+def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./nscf'):
     """
     Prepares input file for QE NSCF calculation, writes input file to workdir. 
 
@@ -730,7 +729,6 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
             and an optional 'kpoint_shift'.
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
     if workdir != './':
         try:
@@ -740,7 +738,7 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
     
     if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)
@@ -803,7 +801,7 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
     
     print(f'NSCF input file written to {workdir}')
     
-def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./relax', copy_pseudo=False):
+def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./relax'):
     """
     Prepares input file for QE SCF Relax calculation, writes input file to workdir. 
 
@@ -815,7 +813,6 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir
             and an optional 'kpoint_shift'.
         multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
     if workdir != './':
         try:
@@ -825,7 +822,7 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
     if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)
         pmd['system'].update(celldm_dict)

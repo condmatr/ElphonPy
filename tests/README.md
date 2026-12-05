@@ -41,6 +41,5 @@ not from elphonpy.
 ## Not covered
 
 - `proj.scdm_proj_fit`: needs `projwfc.x` output with `|psi|^2` lines; no fixture yet.
-- `copy_pseudo=True`: copies from the hard-coded `qe_pseudo_dir` in `pseudo.py`.
 - Pixel content of figures.
 - Anything requiring QE/EPW to actually run; full calculations remain manual integration tests.
