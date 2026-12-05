@@ -5,6 +5,7 @@ import subprocess
 from elphonpy.pw import scf_input_gen, nscf_input_gen, to_str
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt
 
 def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_nscf, param_dict_proj, multE=1.0, workdir='./proj'):
     """
@@ -37,7 +38,6 @@ def proj_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ns
             f.write(f'  {item[0]} = {to_str(item[1])}' + '\n')
         f.write('\n')
         f.write('/\n')
-    f.close()
     
 def scdm_proj_fit(prefix, proj_dir='./proj'):
     from scipy.optimize import curve_fit
@@ -70,15 +70,9 @@ def scdm_proj_fit(prefix, proj_dir='./proj'):
     with open(f'{proj_dir}/proj_fit.dat', 'w+') as f:
         f.write('mu_fit mu_opt sigma_opt\n')
         f.write(f'{mu_fit} {mu_opt} {sigma_opt}')
-    f.close()
 
     return mu_opt, sigma_opt
 
-import os
-import re
-import glob
-import pandas as pd
-import matplotlib.pyplot as plt
 
 def parse_projected_dos(proj_dir="proj"):
     """
@@ -271,7 +265,7 @@ def plot_projected_dos(parsed_pdos_dict, fermi_e, x_min=None, x_max=None, spin='
         ax.set_xlabel("Energy (eV)")
         ax.set_ylabel("DOS")
         ax.legend()
-        if x_min == None and x_max == None:
+        if x_min is None and x_max is None:
             plt.show()
         else:
             ax.set_xlim(x_min+fermi_e, x_max+fermi_e)

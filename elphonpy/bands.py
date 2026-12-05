@@ -42,8 +42,6 @@ def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
 	kpath_dict (dict): Dictionary containing kpath information.
     """
     from pymatgen.symmetry.kpath import KPathSeek as seekpath
-    import numpy as np
-    import json
     skp = seekpath(structure, symprec=0.01)
     kpath = skp.kpath
     sym_kpt_list_clean = []
@@ -64,7 +62,7 @@ def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
 
     for i in range(len(sym_list)):
         if sym_list[i] == 'GAMMA':
-            sym_list[i] = '$\Gamma$'
+            sym_list[i] = '$\\Gamma$'
 
     kpath_dict = {'path_symbols':sym_list,
                   'path_kpoints':sym_kpt_list_clean,
@@ -77,45 +75,6 @@ def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
     return kpath_dict
 
 
-# def get_custom_kpath(symbol_kpoints_dict, line_density=100):
-#     """
-#     Creates kpath for desired structure using custom kpath, outputs kpath dictionary. 
-
-#     Args:
-#         symbol_kpoints_dict (dict): A dictionary containing 'path_symbols':a list of symbol strings.
-#                                                             'path_kpoints':a list of path kpoints.  
-#         e.g.
-#         symbol_kpoints_dict = {'path_symbols':['W','L','$\Gamma$','X','W','K'],
-#                                'path_kpoints':[[0.500, 0.250, 0.750],
-#                                                [0.500, 0.500, 0.500],
-#                                                [0.000, 0.000, 0.000],
-#                                                [0.500, 0.000, 0.500],
-#                                                [0.500, 0.250, 0.750],
-#                                                [0.625, 0.250, 0.625]
-#                                               ]}
-#         line_density (float): density of points along path per reciprocal unit distance.
-        
-#     Returns:
-#         kpath_dict (dict): Dictionary containing kpath information.
-#     """
-    
-#     sym_list = symbol_kpoints_dict['path_symbols']
-#     sym_kpt_list = symbol_kpoints_dict['path_kpoints']
-#     high_sym_kpoints = np.array(sym_kpt_list)
-        
-#     kpoint_list, sym_idx = distance_kpt_spacing(high_sym_kpoints, line_density)
-    
-#     for i in range(len(sym_list)):
-#         if sym_list[i] == 'GAMMA':
-#             sym_list[i] = '$\Gamma$'
-        
-#     kpath_dict = {'path_symbols':sym_list,
-#                   'path_kpoints':sym_kpt_list,
-#                   'path_idx_wrt_kpt':sym_idx,
-#                   'kpoints':kpoint_list}
-    
-#     return kpath_dict
-
 def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='./kpath.json'):
     """
     Creates kpath for desired structure using SeeKPath, outputs kpath dictionary. 
@@ -125,7 +84,7 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
         symbol_kpoints_dict (dict): A dictionary containing 'path_symbols':a list of symbol strings.
                                                             'path_kpoints':a list of path kpoints.  
         e.g.
-        symbol_kpoints_dict = {'path_symbols':['W','L','$\Gamma$','X','W','K'],
+        symbol_kpoints_dict = {'path_symbols':['W','L','$\\Gamma$','X','W','K'],
                                'path_kpoints':[[0.500, 0.250, 0.750],
                                                [0.500, 0.500, 0.500],
                                                [0.000, 0.000, 0.000],
@@ -138,7 +97,6 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
     Returns:
         kpath_dict (dict): Dictionary containing kpath information.
     """
-    import numpy as np
     
     recip_lat = structure.lattice.reciprocal_lattice
 
@@ -217,7 +175,7 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
 
     pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
     
-    if 'celldm(1)' and 'ibrav' not in pmd_scf['system'].keys():
+    if 'ibrav' not in pmd_scf['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)
         pmd_scf['system'].update(celldm_dict)
         pmd_bands['system'].update(celldm_dict)
@@ -251,7 +209,6 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
             if 'K_POINTS' in line:
                 temp.remove(temp[i])
                 temp.remove(temp[i])
-    f.close()
 
     os.remove(f'{workdir}/bands.temp')
     
@@ -264,13 +221,11 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
             kpi = kp_out[i]
             f.write(f'    {kpi[0]:.8f}  {kpi[1]:.8f}  {kpi[2]:.8f}' + ' 1\n')
 
-    f.close()
 
     with open(f'{workdir}/{prefix}_bandsx.in', 'w+') as f:
         f.write('&bands\n')
         f.write(f"  prefix = '{prefix.lower()}'\n  outdir = './'\n  filband = '{prefix}_band.dat'\n")
         f.write('/\n')
-    f.close()
 
 def get_fermi_e(filename):
     """
@@ -354,7 +309,7 @@ def latexify(symbol):
         parts = symbol.split('_')
         return f"{parts[0]}$_{{{parts[1]}}}$"
     if symbol == 'GAMMA':
-        return '$\Gamma$'
+        return '$\\Gamma$'
     else:
         return symbol
 
@@ -402,7 +357,7 @@ def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_ma
     bands_df, nbnds, kinfo = parse_filband(filband, npl=10, save_dir=save_dir)
 
     # Create axis if none is supplied
-    if axis == None:
+    if axis is None:
         fig, axis = plt.subplots(figsize=[4,3], dpi=300)
         chose_ax = False
     # Chose an axis, don't create a new fig, ax
@@ -410,9 +365,9 @@ def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_ma
         chose_ax = True
 
     # Set appropriate y_min if none is chosen
-    if y_min == None:
+    if y_min is None:
         y_min = 1.05*min(bands_df['0'])
-    if y_max == None:
+    if y_max is None:
         y_max = 1.05*max(bands_df[bands_df.columns[-1]])
 
     # Gotta do this for broken kpaths, not sure how to improve to make this more readable/predictable when modifying
@@ -478,4 +433,3 @@ def wannier_windows_info(bands_df, fermi_e, save_dir='./bands'):
         for band in range(0, len(bands_df.columns)-1):
             band_min, band_max = np.min(bands_df[f'{band}'].values), np.max(bands_df[f'{band}'].values) 
             f.write(f'{band+1}      {band_min:.5f}      {band_max:.5f}\n')
-    f.close()

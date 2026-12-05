@@ -4,7 +4,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from elphonpy.pseudo import get_pseudos
 from elphonpy.pw import get_ibrav_celldm, PWInput, to_str
-from elphonpy.bands import get_simple_kpath, join_last_to_first_latex
+from elphonpy.bands import join_last_to_first_latex
 
 def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ph, multE=1.0, workdir='./phonons'):
     """
@@ -26,7 +26,7 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
         print(error)
         
     pmd_scf = param_dict_scf
-    if 'celldm(1)' and 'ibrav' not in pmd_scf['system'].keys():
+    if 'ibrav' not in pmd_scf['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)
         pmd_scf['system'].update(celldm_dict)
         
@@ -116,8 +116,6 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
         qp_dict (dict): q-path dictionary.
     """
     
-    from pymatgen.core.composition import Element
-    
     pseudopotentials = get_pseudos(structure, pseudo_dict)
     pseudopotentials = pseudopotentials[0]
 
@@ -180,7 +178,7 @@ def plot_phonons(prefix, kpath_dict, axis=None, workdir='./phonons', **kwargs):
     phonons_df = pd.read_csv(f'{workdir}/{str.lower(prefix)}.freq.gp', names=col_names, sep=r"\s+", header=None)
 
     # Create axis if none is supplied
-    if axis == None:
+    if axis is None:
         fig, axis = plt.subplots(figsize=[4,3], dpi=300)
         chose_ax = False
     # Chose an axis, don't create a new fig, ax

@@ -1,16 +1,10 @@
 import os
-import subprocess
 import re
-import shutil
-import json
 import numpy as np
 import math
 from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-from pymatgen.core.structure import IStructure
 from elphonpy.pseudo import get_pseudos
-from collections import defaultdict
 from monty.io import zopen
-from monty.re import regrep
 from pymatgen.core.lattice import Lattice
 from pymatgen.core.periodic_table import Element
 from pymatgen.core.structure import Structure
@@ -631,18 +625,8 @@ def kpt_res_grid(structure, res):
         raise ValueError("Resolution must be greater than 0.")
     
     i, j, k = structure.lattice.reciprocal_lattice.abc
-    initial_grid = [math.ceil(i/res), math.ceil(j/res), math.ceil(k/res)]
-    
+    kpoint_grid = [math.ceil(i/res), math.ceil(j/res), math.ceil(k/res)]
 
-    sga = SpacegroupAnalyzer(structure)
-    crystal_system = sga.get_crystal_system()
-    #round_odd = ['hexagonal', 'cubic', 'tetragonal']
-    
-    #if crystal_system in round_odd:
-    #    kpoint_grid = [g+1 if g%2 == 0 else g for g in initial_grid]
-    #else:
-    kpoint_grid = initial_grid
-    
     return kpoint_grid
         
 def automatic_kppa(structure, kppa):
@@ -699,9 +683,6 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
         celldm_dict = get_ibrav_celldm(structure)
         pmd['system'].update(celldm_dict)
     
-    if pmd['system']['ibrav'] == 0:
-        cell_params = get_cell_params(structure)
-    
     if 'ecutwfc' not in pmd['system'].keys():
         pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd['system'].keys():
@@ -744,9 +725,6 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
         celldm_dict = get_ibrav_celldm(structure)
         pmd['system'].update(celldm_dict)
     
-    if pmd['system']['ibrav'] == 0:
-        cell_params = get_cell_params(structure)
-    
     if 'ecutwfc' not in pmd['system'].keys():
         pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd['system'].keys():
@@ -772,7 +750,6 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
             for i, line in enumerate(temp):
                 if "K_POINTS" in line:
                     temp = temp[:i] + temp[i+2:]
-        f.close()
 
         def dense_k(kg0, kg1, kg2, ks0, ks1, ks2):
 
@@ -797,7 +774,6 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
             f.write(f'{total_k}\n')
             for i in dense_k_grid:
                 f.write(f'  {i[0]:.8f}  {i[1]:.8f}  {i[2]:.8f}  {1/total_k:.4e}\n')
-        f.close()
     
     print(f'NSCF input file written to {workdir}')
     
@@ -826,9 +802,6 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir
     if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
         celldm_dict = get_ibrav_celldm(structure)
         pmd['system'].update(celldm_dict)
-        
-    if pmd['system']['ibrav'] == 0:
-        cell_params = get_cell_params(structure)
     
     if 'ecutwfc' not in pmd['system'].keys():
         pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
@@ -843,10 +816,6 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir
     relax_calc.write_file(f'./{workdir}/{prefix}_relax.in')
     
 def read_relax_output(prefix, workdir='./relax', out_filename=None, cif_dir=None, get_primitive=True):
-    import re
-    from pymatgen.core import Structure, Lattice
-    from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-    
     """
     Converts a vcrelax.out file to a CIF file.
     

@@ -28,9 +28,9 @@ def epw_wdata(param_dict_epw, wannier_plot, kpath_dict):
             kpt_1, kpt_sym_1 = kpath_dict['path_kpoints'][i], kpath_dict['path_symbols'][i]
             kpt_2, kpt_sym_2 = kpath_dict['path_kpoints'][i+1], kpath_dict['path_symbols'][i+1]
 
-            if kpt_sym_1 == '$\Gamma$':
+            if kpt_sym_1 == '$\\Gamma$':
                 kpt_sym_1 = 'G'
-            if kpt_sym_2 == '$\Gamma$':
+            if kpt_sym_2 == '$\\Gamma$':
                 kpt_sym_2 = 'G'
 
             wdata_list.append(f"wdata({j}) = '{kpt_sym_1} {kpt_1[0]} {kpt_1[1]} {kpt_1[2]} {kpt_sym_2} {kpt_2[0]} {kpt_2[1]} {kpt_2[2]}'")
@@ -95,7 +95,6 @@ or modified to similar standard.
             for i, nqf in enumerate(param_dict_epw['kq_grids']['q_fine']):
                 f.write(f'  nqf{i+1} = {nqf}' + '\n')
             f.write('/\n')
-        f.close()
 
     else:
         param_dict_epw['inputepw'].update({'elph':True,
@@ -118,7 +117,6 @@ or modified to similar standard.
             for i, nqf in enumerate(param_dict_epw['kq_grids']['q_fine']):
                 f.write(f'  nqf{i+1} = {nqf}' + '\n')
             f.write('/\n')
-        f.close()
         param_dict_epw['inputepw'].update({'elph':True,
                                            'epwwrite':False,
                                            'epwread':True})
@@ -139,7 +137,6 @@ or modified to similar standard.
             for i, nqf in enumerate(param_dict_epw['kq_grids']['q_fine']):
                 f.write(f'  nqf{i+1} = {nqf}' + '\n')
             f.write('/\n')
-        f.close()
 
     
 def plot_wannier_dft_bands(prefix, band_kpath_dict, fermi_e=0, reduce_wann=1, bands_dir='./bands', wann_dir='./epw', y_min=None, y_max=None, savefig=True, s=0.05):    
@@ -171,7 +168,7 @@ def plot_wannier_dft_bands(prefix, band_kpath_dict, fermi_e=0, reduce_wann=1, ba
     y_min_bands = min(bands_df.values[:,1])
     y_max_bands = min(bands_df.values[:,-1])
     
-    if y_min == None and y_max == None:
+    if y_min is None and y_max is None:
         y_min_wann = min(wann_bands_df['band_data'])-1
         y_max_wann = max(wann_bands_df['band_data'])+1
     
@@ -231,7 +228,7 @@ def read_a2f(filename, print_info=True):
     if print_info == True:
         print(f'a2F FILE INFO: {filename} :\nElectronic smearing (eV) = {el_smear:.4f},\nFermi Window (eV) = {fermi_win:.4f},\nSummed EPC = {sum_elph:.3f}')
 
-    a2f_df = pd.read_csv(filename, skipfooter=7, sep=r"\s+", names=['energy'] + [f'phsmear_{ph}' for ph in phonon_smearings])
+    a2f_df = pd.read_csv(filename, skipfooter=7, sep=r"\s+", engine='python', names=['energy'] + [f'phsmear_{ph}' for ph in phonon_smearings])
 
     return a2f_df
 
@@ -255,7 +252,7 @@ def allen_dynes(freq, a2f, mu=None):
 
     lamb = lambda_(freq,a2f)
     ol = omega_log(freq,a2f,lamb)
-    if mu != None:
+    if mu is not None:
         Tc = (ol*11.6/1.2) * np.exp((-1.04*(1+lamb))/(lamb-(mu*(1+0.62*lamb))))
     else:
         Tc = []
@@ -289,8 +286,6 @@ def get_degaussw_degaussq(files):
                         degaussw.append(value)
                     except ValueError:
                         raise ValueError
-            # close file
-            file.close()
     # return smearing lists 
     return degaussw, degaussq
     
@@ -300,7 +295,7 @@ def plot_a2f_file(prefix, filename, degaussw, degaussq_list, dim_a2f=[2,5],
     
     import matplotlib.pyplot as plt
     
-    if dim_a2f == None: # Rows and columns of figure, 10 q smearings in file by default
+    if dim_a2f is None: # Rows and columns of figure, 10 q smearings in file by default
         print('Provide dimensions of subplot array for a2f')
 
     # set column names of dataframe and make dataframe
@@ -332,18 +327,18 @@ def plot_a2f_file(prefix, filename, degaussw, degaussq_list, dim_a2f=[2,5],
             ax.set_xlabel('Energy (meV)', fontsize=14)
             ax.set_xticklabels(ax.xaxis.get_ticklabels(), fontsize=12)
         if m == 0:
-            ax.set_ylabel('$\\alpha^{2}F(\omega)$', fontsize=14)
+            ax.set_ylabel('$\\alpha^{2}F(\\omega)$', fontsize=14)
             ax.set_yticklabels(ax.yaxis.get_ticklabels(), fontsize=12)
         m += 1
 
     # Prepare figure for saving and save
-    if title == None:
+    if title is None:
         fig.suptitle(f'{prefix} e-smearing {degaussw:.2f}', y=1.07, fontsize=16)
     else:
         fig.suptitle(title, y=0.98, fontsize=18)
     fig.tight_layout()
     if savefig == True:
-        if savedir == None:
+        if savedir is None:
             fig.savefig(f'./{prefix}.a2f_{degaussw:.2f}.png')
         else:
             fig.savefig(f'{savedir}/{prefix}.a2f_{degaussw:.2f}.png')
@@ -375,18 +370,18 @@ def plot_epw_smearing_convergence(prefix, files, degaussw_list, degaussq_list, s
     # set ax labels, tiddy up figure, save figure
     ax[0].set_xlabel('Electronic Smearing (eV)') 
     ax[1].set_xlabel('Electronic Smearing (eV)')
-    ax[0].set_ylabel('$\omega_{log}$ (meV)')
-    ax[1].set_ylabel('$\lambda$')
+    ax[0].set_ylabel('$\\omega_{log}$ (meV)')
+    ax[1].set_ylabel('$\\lambda$')
     ax[1].legend()
     fig.tight_layout()
     if savefig == True:
-        if savedir == None:
+        if savedir is None:
             fig.savefig(f'./{prefix}.a2f_convergence_smearing.png')
         else:
             fig.savefig(f'{savedir}/{prefix}.a2f_convergence_smearing.png')
 
 def plot_epw_convergence(prefix, workdir, plot_a2f=True, plot_smear=True,
-                         title='$\\alpha^{2}F(\omega)$ convergence: degaussq',
+                         title='$\\alpha^{2}F(\\omega)$ convergence: degaussq',
                          savefig=True, savedir=None, a2f_smear_idx=1, dim_a2f=[2,5]):
     import warnings
     import glob
