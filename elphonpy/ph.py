@@ -4,7 +4,8 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from elphonpy.pseudo import get_pseudos
-from elphonpy.pw import get_ibrav_celldm, PWInput, to_str
+from elphonpy.pw import get_ibrav_celldm, PWInput, to_str, resolve_cell, system_for_qe, grid_for_qe
+from elphonpy.cell import qe_cell, kpath_to_qe, BOHR_TO_ANGSTROM
 from elphonpy.bands import join_last_to_first_latex, _padded_limits
 
 logger = logging.getLogger(__name__)
@@ -26,9 +27,7 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
     os.makedirs(f'{workdir}', exist_ok=True)
         
     pmd_scf = param_dict_scf
-    if 'ibrav' not in pmd_scf['system'].keys():
-        celldm_dict = get_ibrav_celldm(structure)
-        pmd_scf['system'].update(celldm_dict)
+    cell = resolve_cell(structure, pmd_scf)
         
     pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
     
@@ -39,10 +38,11 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
     if 'ecutrho' not in pmd_scf['system'].keys():
         pmd_scf['system'].update({'ecutrho':min_ecutrho*multE})
     
-    scf_calc = PWInput(structure=structure, pseudo=pseudopotentials,
+    grid, shift = grid_for_qe(cell, pmd_scf['kpoint_grid'], pmd_scf.get('kpoint_shift', (0, 0, 0)))
+    scf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials,
                                control=pmd_scf['control'], electrons=pmd_scf['electrons'],
-                               system=pmd_scf['system'],kpoints_grid=pmd_scf['kpoint_grid'],
-                               kpoints_shift=pmd_scf.get('kpoint_shift', (0, 0, 0)))
+                               system=system_for_qe(pmd_scf['system'], cell),kpoints_grid=grid,
+                               kpoints_shift=shift)
     
     scf_calc.write_file(f'{workdir}/{prefix}_scf.in')
     logger.info('SCF input file written to %s', workdir)
@@ -52,9 +52,14 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
     pmd_ph['inputph'].update({'prefix':f'{str(prefix).lower()}',
                                'fildyn':f'{str(prefix).lower()}.dyn'})
     
+    inputph = dict(param_dict_ph['inputph'])
+    if all(f'nq{i}' in inputph for i in (1, 2, 3)):  # q-point grid in QE's basis
+        nq, _ = grid_for_qe(cell, [inputph[f'nq{i}'] for i in (1, 2, 3)])
+        inputph.update({f'nq{i}': nq[i - 1] for i in (1, 2, 3)})
+
     with open(f'{workdir}/{prefix}_ph.in', 'w+') as f:
         f.write('&inputph\n')
-        for item in param_dict_ph['inputph'].items():
+        for item in inputph.items():
             f.write(f'  {item[0]}={to_str(item[1])}' + ',\n')
         f.write(' /\n')
     
@@ -99,7 +104,45 @@ def q2r(prefix, qlist, workdir='./phonons'):
         f.write('/' + '\n')
     return fc_file_str
     
-def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='phonons'):
+def read_fc_cell(filename):
+    """
+    The cell of a q2r.x force-constants file: {'ibrav': ..., 'celldm(i)': ...} and, for
+    ibrav = 0, the lattice vectors in angstrom (else None).
+    """
+    with open(filename) as f:
+        head = f.readline().split()
+        ibrav = int(head[2])
+        celldm = [float(x) for x in head[3:9]]
+        system = {'ibrav': ibrav}
+        if ibrav == 0:
+            at = np.array([[float(x) for x in f.readline().split()] for _ in range(3)])
+            return system, at * celldm[0] * BOHR_TO_ANGSTROM
+    system.update({f'celldm({i + 1})': v for i, v in enumerate(celldm) if v != 0.0})
+    return system, None
+
+
+def _matdyn_cell(structure, param_dict_scf, fc_path):
+    """QECell of the phonon run: from param_dict_scf, else from the force-constants file."""
+    if param_dict_scf is not None:
+        return resolve_cell(structure, param_dict_scf)
+    if os.path.exists(fc_path):
+        system, at = read_fc_cell(fc_path)
+        if system['ibrav'] != 0:
+            return qe_cell(structure, system)
+        cell = qe_cell(structure, {'ibrav': 0})
+        if not np.allclose(at, structure.lattice.matrix, atol=1e-4):
+            raise ValueError(f'{fc_path} was made for a different cell (ibrav = 0, other lattice vectors) '
+                             'than this structure.')
+        return cell
+    auto = qe_cell(structure)
+    if not auto.is_identity:
+        raise ValueError(f'{fc_path} does not exist yet, so the cell of the phonon run is unknown, and for '
+                         f'this structure it matters (automatic ibrav = {auto.ibrav} changes the basis). '
+                         'Pass param_dict_scf (the dict given to phonon_input_gen).')
+    return auto
+
+
+def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='phonons', param_dict_scf=None):
     
     """
     Prepares input file for QE matdyn.x calculation, writes input file to workdir. 
@@ -110,6 +153,9 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
         pseudo_dict (dict): A dict of the pseudopotentials to use.
         fc_file_str (str): Name of force constants output file after running q2r.x.
         workdir (str): path to phonon calculation directory from current working directory.
+        param_dict_scf (dict): the SCF dict given to phonon_input_gen. The q-path is written in
+            crystal coordinates of the phonon run's cell; without this dict that cell is read from
+            the force-constants file (an error if neither is available and the basis would change).
         
     Returns: 
         amass_dict (dict): Dictionary of atomic masses.
@@ -125,7 +171,8 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
     
     phonon_file_str = matdyn_dict['flfrq']
     
-    qp_dict = kpath_dict
+    cell = _matdyn_cell(structure, param_dict_scf, os.path.join(workdir, fc_file_str.strip("'\"")))
+    qp_dict = kpath_to_qe(kpath_dict, cell)
     
     qpoints_out = qp_dict['kpoints']
     

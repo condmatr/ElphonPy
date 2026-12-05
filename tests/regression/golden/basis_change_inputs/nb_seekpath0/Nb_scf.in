@@ -1,0 +1,32 @@
+&CONTROL
+  calculation = 'scf',
+  prefix = 'nb',
+  pseudo_dir = './pseudo/',
+/
+&SYSTEM
+  degauss = 0.02,
+  ecutrho = 320.0,
+  ecutwfc = 40.0,
+  ibrav = 0,
+  occupations = 'smearing',
+  smearing = 'mv',
+  nat = 1,
+  ntyp = 1,
+/
+&ELECTRONS
+  conv_thr = 1d-10,
+/
+&IONS
+/
+&CELL
+/
+ATOMIC_SPECIES
+  Nb  92.9064 Nb.upf
+ATOMIC_POSITIONS crystal
+  Nb 0.000000000000 0.000000000000 0.000000000000
+K_POINTS automatic
+  6 6 6 0 0 0
+CELL_PARAMETERS angstrom
+     -1.5331378630     -1.5331378630     -1.5331378630
+     -1.5331378630      1.5331378630      1.5331378630
+      1.5331378630      1.5331378630     -1.5331378630

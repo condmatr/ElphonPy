@@ -617,6 +617,171 @@ def mgb2_auto_inputs(ctx):
     ctx.rec('dict_after.scf_nbb2', scf)
 
 
+def read_pw_in(path):
+    """ibrav/celldm or CELL_PARAMETERS, species and crystal positions, and K_POINTS of a pw.x input."""
+    text = Path(path).read_text()
+    sysvals = dict(re.findall(r'^\s*(ibrav|celldm\(\d\))\s*=\s*([-\d.eEdD+]+)', text, re.M))
+    ibrav = int(sysvals.get('ibrav', 0))
+    celldm = [float(sysvals.get(f'celldm({i})', '0').replace('d', 'e')) for i in range(1, 7)]
+    lines = text.splitlines()
+    i = next(k for k, l in enumerate(lines) if l.startswith('ATOMIC_POSITIONS'))
+    species, frac = [], []
+    for l in lines[i + 1:]:
+        parts = l.split()
+        if len(parts) != 4 or l.startswith('K_POINTS'):
+            break
+        species.append(re.match(r'[A-Z][a-z]?', parts[0]).group(0))
+        frac.append([float(x) for x in parts[1:]])
+    if ibrav == 0:
+        j = next(k for k, l in enumerate(lines) if l.startswith('CELL_PARAMETERS'))
+        matrix = np.array([[float(x) for x in lines[j + m].split()] for m in (1, 2, 3)])
+    else:
+        from elphonpy.cell import latgen, BOHR_TO_ANGSTROM
+        matrix = latgen(ibrav, celldm) * BOHR_TO_ANGSTROM
+    j = next(k for k, l in enumerate(lines) if l.startswith('K_POINTS'))
+    mode = lines[j].split()[1]
+    if mode == 'automatic':
+        kp = [int(x) for x in lines[j + 1].split()]
+    else:
+        n = int(lines[j + 1].split()[0])
+        kp = np.array([[float(x) for x in lines[j + 2 + m].split()[:3]] for m in range(n)])
+    return {'ibrav': ibrav, 'structure': Structure(Lattice(matrix), species, frac), 'kmode': mode, 'k': kp}
+
+
+def same_crystal(a, b):
+    """True if the structures are the same crystal up to a rotation (same cell, same atoms)."""
+    from pymatgen.analysis.structure_matcher import StructureMatcher
+    sm = StructureMatcher(ltol=1e-4, stol=1e-4, angle_tol=1e-3, primitive_cell=False, scale=False,
+                          attempt_supercell=False)
+    return bool(len(a) == len(b) and sm.fit(a, b))
+
+
+def kpoints_match(k_user, structure, k_qe, qe_structure, cell):
+    """Crystal k-points of the input structure, rotated into QE's frame, equal QE's k-points."""
+    cart_user = np.asarray(k_user) @ structure.lattice.reciprocal_lattice.matrix
+    cart_qe = np.asarray(k_qe) @ qe_structure.lattice.reciprocal_lattice.matrix
+    return bool(np.allclose(cart_user @ cell.rotation.T, cart_qe, atol=1e-6))
+
+
+def mp_points(grid, shift):
+    n = np.array(grid)
+    pts = np.array([[(i + shift[0] / 2) / n[0], (j + shift[1] / 2) / n[1], (k + shift[2] / 2) / n[2]]
+                    for i in range(n[0]) for j in range(n[1]) for k in range(n[2])])
+    return pts
+
+
+def same_kset(k_user, structure, k_qe, qe_structure, cell):
+    """Two k-point sets (crystal coords) are the same set modulo reciprocal lattice vectors."""
+    to_qe = np.asarray(k_user) @ cell.M.T  # crystal coordinates of the user's points in QE's basis
+    a = np.round((to_qe % 1.0) * 1e6) % 1e6
+    b = np.round((np.asarray(k_qe) % 1.0) * 1e6) % 1e6
+    return bool(sorted(map(tuple, a)) == sorted(map(tuple, b)))
+
+
+def read_matdyn_q(path):
+    lines = Path(path).read_text().splitlines()
+    i = lines.index('/')
+    n = int(lines[i + 1])
+    return [[float(x) for x in l.split()[:3]] for l in lines[i + 2:i + 2 + n]]
+
+
+@case
+def basis_change_inputs(ctx):
+    """Generators with a change of basis (M != identity) or a k-path in another basis, checked end to end."""
+    from elphonpy.pw import scf_input_gen, nscf_input_gen, resolve_cell
+    from elphonpy.bands import bands_input_gen, get_custom_kpath, get_simple_kpath
+    from elphonpy.ph import phonon_input_gen, matdyn
+    from elphonpy.epw import epw_input_gen
+    pd_ = pseudo_dict()
+
+    hex60 = Structure(Lattice.from_parameters(3.086, 3.086, 3.524, 90, 90, 60), ['Mg', 'B', 'B'],
+                      [[0, 0, 0], [1 / 3, 1 / 3, 0.5], [2 / 3, 2 / 3, 0.5]])
+    mono_c = SpacegroupAnalyzer(Structure.from_spacegroup(
+        'C2/m', Lattice.monoclinic(5.1, 3.4, 4.7, 103.0), ['Nb', 'B'],
+        [[0.1, 0, 0.3], [0.35, 0, 0.8]])).find_primitive()
+    for name, s, path in [('mgb2_gamma60', hex60, {'path_symbols': ['G', 'M', 'K', 'G', 'A'],
+                                                   'path_kpoints': [[0, 0, 0], [0.5, 0, 0], [1 / 3, 1 / 3, 0],
+                                                                    [0, 0, 0], [0, 0, 0.5]]}),
+                          ('monoclinic_c', mono_c, {'path_symbols': ['G', 'Y', 'Z'],
+                                                    'path_kpoints': [[0, 0, 0], [0.5, 0.5, 0], [0, 0, 0.5]]})]:
+        cell = resolve_cell(s, {'system': {}})
+        ctx.rec(f'{name}.cell', qe_cell_summary(cell))
+        scf = minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0)
+        scf['kpoint_shift'] = (1, 1, 1)
+        ctx.call(f'{name}.scf', scf_input_gen, name, s, pd_, scf, workdir=f'{name}/scf')
+        w = read_pw_in(f'{name}/scf/{name}_scf.in')
+        ctx.rec(f'{name}.scf.same_crystal', same_crystal(w['structure'], s))
+        ctx.rec(f'{name}.scf.grid', w['k'])
+        ctx.rec(f'{name}.scf.same_kset', same_kset(mp_points((6, 6, 6), (1, 1, 1)), s,
+                                                   mp_points(w['k'][:3], w['k'][3:]), w['structure'], cell))
+        nscf = minimal_dicts(name, (3, 3, 3), ecutwfc=40.0, ecutrho=320.0, nbnd=12)
+        nscf['control']['calculation'] = 'nscf'
+        ctx.call(f'{name}.nscf', nscf_input_gen, name, s, pd_, nscf, workdir=f'{name}/nscf')
+        w = read_pw_in(f'{name}/nscf/{name}_nscf.in')
+        ctx.rec(f'{name}.nscf.same_kset', same_kset(mp_points((3, 3, 3), (0, 0, 0)), s, w['k'], w['structure'], cell))
+
+        kp = get_custom_kpath(s, copy.deepcopy(path), line_density=20, filpath=f'{name}_kpath.json')
+        bands = minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0, nbnd=12)
+        bands['control']['calculation'] = 'bands'
+        bands.pop('kpoint_grid')
+        ctx.call(f'{name}.bands', bands_input_gen, name, s, pd_, minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0),
+                 bands, kp, workdir=f'{name}/bands')
+        w = read_pw_in(f'{name}/bands/{name}_bands.in')
+        ctx.rec(f'{name}.bands.same_crystal', same_crystal(w['structure'], s))
+        ctx.rec(f'{name}.bands.kpath_rotated', kpoints_match(kp['kpoints'], s, w['k'], w['structure'], cell))
+
+        ph = {'inputph': {'tr2_ph': 1e-14, 'ldisp': True, 'nq1': 3, 'nq2': 3, 'nq3': 2}}
+        ctx.call(f'{name}.phonons', phonon_input_gen, name, s, pd_, minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0),
+                 ph, workdir=f'{name}/phonons')
+        ctx.rec(f'{name}.ph.in', Path(f'{name}/phonons/{name}_ph.in').read_text())
+        ctx.call(f'{name}.matdyn.no_dict_no_fc', matdyn, name, s, kp, pd_, "'x.332.fc'", workdir=f'{name}/phonons')
+        ctx.call(f'{name}.matdyn.dict', matdyn, name, s, kp, pd_, "'x.332.fc'", workdir=f'{name}/phonons',
+                 param_dict_scf={'system': {}})
+        qe = read_matdyn_q(f'{name}/phonons/matdyn.in')
+        ctx.rec(f'{name}.matdyn.qpath_rotated', kpoints_match(kp['kpoints'], s, qe, cell.structure, cell))
+        # the force-constants header written by q2r.x gives the same cell
+        with open(f'{name}/phonons/x.332.fc', 'w') as f:
+            cd = [cell.celldm.get(f'celldm({i})', 0.0) for i in range(1, 7)]
+            f.write(f'  2    {len(s)}  {cell.ibrav}' + ''.join(f'{v:11.7f}' for v in cd) + '\n')
+        ctx.call(f'{name}.matdyn.fc_header', matdyn, name, s, kp, pd_, "'x.332.fc'", workdir=f'{name}/phonons')
+        qe2 = read_matdyn_q(f'{name}/phonons/matdyn.in')
+        ctx.rec(f'{name}.matdyn.fc_header_same', bool(np.allclose(qe, qe2)))
+
+        epw = {'inputepw': {'prefix': name.lower(), 'nbndsub': 4},
+               'wannier_data': {'dis_win_max': 30.0},
+               'kq_grids': {'k_coarse': [3, 3, 3], 'q_coarse': [3, 3, 3], 'k_fine': [12, 12, 12], 'q_fine': [6, 6, 6]}}
+        nscf_e = minimal_dicts(name, (3, 3, 3), ecutwfc=40.0, ecutrho=320.0, nbnd=12)
+        nscf_e['control']['calculation'] = 'nscf'
+        ctx.call(f'{name}.epw', epw_input_gen, name, s, pd_, minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0),
+                 nscf_e, epw, kp, workdir=f'{name}/epw', coarse_only=True)
+        text = Path(f'{name}/epw/{name}_epw_wann_coarse.in').read_text()
+        pts = [[float(x) for x in m] for m in re.findall(r"'\w+ ([-\d.e]+) ([-\d.e]+) ([-\d.e]+) \w+", text)]
+        ctx.rec(f'{name}.epw.wannier_path_rotated', kpoints_match([kp['path_kpoints'][i] for i in range(len(pts))],
+                                                                s, pts, cell.structure, cell))
+        ctx.call(f'{name}.epw.different_cells', epw_input_gen, name, s, pd_,
+                 minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0),
+                 {**nscf_e, 'system': {**nscf_e['system'], 'ibrav': 0}}, epw, kp, workdir=f'{name}/epw_bad')
+
+    # Nb with SeeK-path's k-path: its basis is not the structure's, even though M = identity
+    s = nb_structure()
+    cell = resolve_cell(s, {'system': {}})
+    kp = get_simple_kpath(s, line_density=20, filpath='nb_simple.json')
+    bands = minimal_dicts('Nb', (6, 6, 6), ecutwfc=40.0, ecutrho=320.0, nbnd=12)
+    bands['control']['calculation'] = 'bands'
+    ctx.call('nb_seekpath.bands', bands_input_gen, 'Nb', s, pd_, minimal_dicts('Nb', (6, 6, 6), ecutwfc=40.0, ecutrho=320.0),
+             bands, kp, workdir='nb_seekpath')
+    w = read_pw_in('nb_seekpath/Nb_bands.in')
+    from elphonpy.cell import kpath_basis
+    k_user = np.asarray(kp['kpoints']) @ kpath_basis(kp, s.lattice.matrix)
+    ctx.rec('nb_seekpath.kpath_rotated', kpoints_match(k_user, s, w['k'], w['structure'], cell))
+    # the same path in the structure's own basis, written with ibrav = 0, gives the same Cartesian points
+    bands0 = copy.deepcopy(bands); bands0['system']['ibrav'] = 0
+    scf0 = minimal_dicts('Nb', (6, 6, 6), ecutwfc=40.0, ecutrho=320.0, ibrav=0)
+    ctx.call('nb_seekpath.bands_ibrav0', bands_input_gen, 'Nb', s, pd_, scf0, bands0, kp, workdir='nb_seekpath0')
+    w0 = read_pw_in('nb_seekpath0/Nb_bands.in')
+    ctx.rec('nb_seekpath.ibrav0_in_structure_basis', bool(np.allclose(w0['k'], k_user, atol=1e-7)))
+
+
 @case
 def labi3_auto_inputs(ctx):
     from elphonpy.pw import scf_input_gen

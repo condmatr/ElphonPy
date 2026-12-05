@@ -12,9 +12,6 @@
    "occupations": "smearing",
    "smearing": "mv",
    "degauss": 0.02,
-   "ibrav": 4,
-   "celldm(1)": 5.831706779999999,
-   "celldm(3)": 1.1419313026571614,
    "ecutwfc": 69.6,
    "ecutrho": 462.0
   },
@@ -46,9 +43,6 @@
    "smearing": "mv",
    "degauss": 0.02,
    "nbnd": 20,
-   "ibrav": 4,
-   "celldm(1)": 5.831706779999999,
-   "celldm(3)": 1.1419313026571614,
    "ecutwfc": 58,
    "ecutrho": 385
   },
@@ -79,9 +73,6 @@
    "occupations": "smearing",
    "smearing": "mv",
    "degauss": 0.02,
-   "ibrav": 4,
-   "celldm(1)": 5.877060299999999,
-   "celldm(3)": 1.0514469453376207,
    "ecutwfc": 47,
    "ecutrho": 266
   },

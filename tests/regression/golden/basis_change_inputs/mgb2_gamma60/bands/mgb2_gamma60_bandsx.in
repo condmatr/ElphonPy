@@ -1,0 +1,5 @@
+&bands
+  prefix = 'mgb2_gamma60'
+  outdir = './'
+  filband = 'mgb2_gamma60_band.dat'
+/

@@ -4318,6 +4318,23 @@
      -0.5,
      0.5
     ]
+   ],
+   "lattice": [
+    [
+     -1.533137863,
+     -1.533137863,
+     -1.533137863
+    ],
+    [
+     -1.533137863,
+     1.533137863,
+     1.533137863
+    ],
+    [
+     1.533137863,
+     1.533137863,
+     -1.533137863
+    ]
    ]
   }
  },
@@ -4339,9 +4356,7 @@
    "ecutrho": 360,
    "nosym": false,
    "occupations": "smearing",
-   "smearing": "gauss",
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "smearing": "gauss"
   },
   "electrons": {
    "conv_thr": 1e-10,
@@ -4368,9 +4383,7 @@
    "nosym": false,
    "ecutwfc": 90,
    "ecutrho": 360,
-   "nbnd": 16,
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "nbnd": 16
   },
   "electrons": {
    "mixing_beta": 0.7,
@@ -8753,6 +8766,23 @@
      -0.5,
      0.5
     ]
+   ],
+   "lattice": [
+    [
+     -1.533137863,
+     -1.533137863,
+     -1.533137863
+    ],
+    [
+     -1.533137863,
+     1.533137863,
+     1.533137863
+    ],
+    [
+     1.533137863,
+     1.533137863,
+     -1.533137863
+    ]
    ]
   }
  },
@@ -8774,9 +8804,7 @@
    "ecutrho": 360,
    "nosym": false,
    "occupations": "smearing",
-   "smearing": "gauss",
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "smearing": "gauss"
   },
   "electrons": {
    "conv_thr": 1e-10,
@@ -8803,9 +8831,7 @@
    "nosym": false,
    "ecutwfc": 90,
    "ecutrho": 360,
-   "nbnd": 16,
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "nbnd": 16
   },
   "electrons": {
    "mixing_beta": 0.7,

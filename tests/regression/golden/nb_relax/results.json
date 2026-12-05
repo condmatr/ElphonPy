@@ -20,9 +20,7 @@
    "ecutrho": 360,
    "nosym": false,
    "occupations": "smearing",
-   "smearing": "gauss",
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "smearing": "gauss"
   },
   "electrons": {
    "conv_thr": 1e-10,

@@ -5,11 +5,11 @@
   verbosity = 'low',
 /
 &SYSTEM
-  celldm(1) = 5.79443322769398,
+  celldm(1) = 5.79442134472805,
   degauss = 0.006,
   ecutrho = 266.0,
   ecutwfc = 90.0,
-  ibrav = 3,
+  ibrav = -3,
   nbnd = 14,
   nosym = .FALSE.,
   occupations = 'smearing',

@@ -1,0 +1,30 @@
+&inputepw
+  prefix = 'mgb2_gamma60'
+  nbndsub = 4
+  elph = .TRUE.
+  epwwrite = .TRUE.
+  epwread = .FALSE.
+
+  wdata(1) = 'bands_plot = .TRUE.'
+  wdata(2) = 'begin kpoint_path'
+  wdata(3) = 'G 0.0 0.0 0.0 M 0.5 0.0 0.0'
+  wdata(4) = 'M 0.5 0.0 0.0 K 0.0 0.3333333333333333 0.0'
+  wdata(5) = 'K 0.0 0.3333333333333333 0.0 G 0.0 0.0 0.0'
+  wdata(6) = 'G 0.0 0.0 0.0 A 0.0 0.0 0.5'
+  wdata(7) = 'end kpoint_path'
+  wdata(8) = 'bands_plot_format = gnuplot xmgrace'
+  wdata(9) = 'dis_win_max = 30.0'
+
+  nk1 = 3
+  nk2 = 3
+  nk3 = 3
+  nq1 = 3
+  nq2 = 3
+  nq3 = 3
+  nkf1 = 12
+  nkf2 = 12
+  nkf3 = 12
+  nqf1 = 6
+  nqf2 = 6
+  nqf3 = 6
+/

@@ -1998,7 +1998,7 @@
  "monoclinic_p.idempotent": true,
  "monoclinic_p.same_crystal_rotated": true,
  "near_hex.auto": {
-  "exception": "ValueError: The lattice is close to, but not exactly, hexagonal: ibrav = 4 (hexagonal), celldm {'celldm(1)': 5.831695, 'celldm(3)': 1.141931} fits with a deviation of 0.0015 (exact means below 2e-05). QE would use the ideal lattice, i.e. strain your structure. Either symmetrize it (pass qe_cell(structure, symmetrize=True).structure, and make k-paths from that structure), set 'ibrav' to a lower-symmetry lattice that fits exactly, or use ibrav = 0."
+  "exception": "ValueError: The lattice is close to, but not exactly, hexagonal: ibrav = 4 (hexagonal), celldm {'celldm(1)': 5.831695, 'celldm(3)': 1.141931} fits with a deviation of 0.0015 (exact means below 0.0001); it is exactly orthorhombic (ibrav = 9). Choose: 'ibrav': 9 to keep the lattice as it is, 'ibrav': 0 for the cell vectors as they are, or symmetrize to hexagonal with qe_cell(structure, symmetrize=True).structure (QE would otherwise strain the structure; make k-paths from the symmetrized structure)."
  },
  "near_hex.symmetrize.summary": {
   "ibrav": 4,
@@ -2549,7 +2549,7 @@
   "exception": "ValueError: The structure does not have the shape of the lattice given by ibrav = 4 and celldm {'celldm(1)': 6.0, 'celldm(3)': 3.0} (closest match deviates by 1). Check ibrav/celldm, or use ibrav = 0."
  },
  "explicit.ibrav2_on_bcc": {
-  "exception": "ValueError: The lattice of this structure is not ibrav = 2 (closest match deviates by 0.4, tolerance 2e-05). Give celldm explicitly, use qe_cell(structure, {\"ibrav\": 2}, symmetrize=True) to snap the lattice, or use ibrav = 0."
+  "exception": "ValueError: The lattice of this structure is not ibrav = 2 (closest match deviates by 0.4, tolerance 0.0001). Give celldm explicitly, use qe_cell(structure, {\"ibrav\": 2}, symmetrize=True) to snap the lattice, or use ibrav = 0."
  },
  "explicit.ibrav0": {
   "return": {

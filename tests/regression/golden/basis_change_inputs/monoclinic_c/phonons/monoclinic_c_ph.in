@@ -1,0 +1,9 @@
+&inputph
+  tr2_ph=1d-14,
+  ldisp=.TRUE.,
+  nq1=3,
+  nq2=2,
+  nq3=3,
+  prefix='monoclinic_c',
+  fildyn='monoclinic_c.dyn',
+ /

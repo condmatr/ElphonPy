@@ -5,11 +5,11 @@
   pseudo_dir = '../../pseudo',
 /
 &SYSTEM
-  celldm(1) = 5.79443322769398,
+  celldm(1) = 5.79442134472805,
   degauss = 0.005,
   ecutrho = 360,
   ecutwfc = 90,
-  ibrav = 3,
+  ibrav = -3,
   nbnd = 16,
   nosym = .FALSE.,
   occupations = 'smearing',

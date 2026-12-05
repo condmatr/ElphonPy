@@ -41,14 +41,14 @@
  },
  "nb.get_ibrav_celldm": {
   "return": {
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "ibrav": -3,
+   "celldm(1)": 5.79442134472805
   }
  },
  "nb.get_ibrav_celldm.no_primitive": {
   "return": {
-   "ibrav": 3,
-   "celldm(1)": 5.79443322769398
+   "ibrav": -3,
+   "celldm(1)": 5.79442134472805
   }
  },
  "nb.get_cell_params": {
@@ -149,14 +149,14 @@
  "ti_omega.get_ibrav_celldm": {
   "return": {
    "ibrav": 4,
-   "celldm(1)": 5.3290386,
-   "celldm(3)": 1.6312056737588652
+   "celldm(1)": 8.692740173278542,
+   "celldm(3)": 0.6130434782608696
   }
  },
  "ti_omega.get_ibrav_celldm.no_primitive": {
   "return": {
    "ibrav": 4,
-   "celldm(1)": 8.692758,
+   "celldm(1)": 8.692740173278542,
    "celldm(3)": 0.6130434782608696
   }
  },
@@ -258,14 +258,14 @@
  "mgb2.get_ibrav_celldm": {
   "return": {
    "ibrav": 4,
-   "celldm(1)": 5.831706779999999,
+   "celldm(1)": 5.831694820595127,
    "celldm(3)": 1.1419313026571614
   }
  },
  "mgb2.get_ibrav_celldm.no_primitive": {
   "return": {
    "ibrav": 4,
-   "celldm(1)": 5.831706779999999,
+   "celldm(1)": 5.831694820595127,
    "celldm(3)": 1.1419313026571614
   }
  },
@@ -373,13 +373,13 @@
  "labi3.get_ibrav_celldm": {
   "return": {
    "ibrav": 1,
-   "celldm(1)": 9.259677
+   "celldm(1)": 9.259658010666275
   }
  },
  "labi3.get_ibrav_celldm.no_primitive": {
   "return": {
    "ibrav": 1,
-   "celldm(1)": 9.259677
+   "celldm(1)": 9.259658010666275
   }
  },
  "labi3.get_cell_params": {
@@ -474,23 +474,23 @@
  "triclinic.get_ibrav_celldm": {
   "return": {
    "ibrav": 14,
-   "celldm(1)": 5.669189999999999,
+   "celldm(1)": 5.66917837387731,
    "celldm(2)": 1.3333333333333335,
    "celldm(3)": 1.666666666666667,
-   "celldm(4)": -0.34202014332566893,
-   "celldm(5)": -0.34202014332566893,
-   "celldm(6)": -0.34202014332566893
+   "celldm(4)": 0.3420201433256689,
+   "celldm(5)": 0.17364817766693041,
+   "celldm(6)": -0.08715574274765833
   }
  },
  "triclinic.get_ibrav_celldm.no_primitive": {
   "return": {
    "ibrav": 14,
-   "celldm(1)": 5.669189999999999,
+   "celldm(1)": 5.66917837387731,
    "celldm(2)": 1.3333333333333335,
    "celldm(3)": 1.666666666666667,
-   "celldm(4)": 0.3420201433256688,
-   "celldm(5)": 0.3420201433256688,
-   "celldm(6)": 0.3420201433256688
+   "celldm(4)": 0.3420201433256689,
+   "celldm(5)": 0.17364817766693041,
+   "celldm(6)": -0.08715574274765833
   }
  },
  "triclinic.get_cell_params": {

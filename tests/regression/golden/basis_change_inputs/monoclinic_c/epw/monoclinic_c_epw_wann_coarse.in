@@ -1,0 +1,28 @@
+&inputepw
+  prefix = 'monoclinic_c'
+  nbndsub = 4
+  elph = .TRUE.
+  epwwrite = .TRUE.
+  epwread = .FALSE.
+
+  wdata(1) = 'bands_plot = .TRUE.'
+  wdata(2) = 'begin kpoint_path'
+  wdata(3) = 'G 0.0 0.0 0.0 Y 0.5 0.0 0.5'
+  wdata(4) = 'Y 0.5 0.0 0.5 Z 0.0 -0.5 0.0'
+  wdata(5) = 'end kpoint_path'
+  wdata(6) = 'bands_plot_format = gnuplot xmgrace'
+  wdata(7) = 'dis_win_max = 30.0'
+
+  nk1 = 3
+  nk2 = 3
+  nk3 = 3
+  nq1 = 3
+  nq2 = 3
+  nq3 = 3
+  nkf1 = 12
+  nkf2 = 12
+  nkf3 = 12
+  nqf1 = 6
+  nqf2 = 6
+  nqf3 = 6
+/

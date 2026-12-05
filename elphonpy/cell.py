@@ -53,7 +53,7 @@ CELLDM_USED = {1: (1,), 2: (1,), 3: (1,), -3: (1,), 4: (1, 3), 5: (1, 4), -5: (1
 # of s^2, where s^3 is the cell volume: about 2x the relative error of a lattice vector of length s,
 # or the angle error in radians between two such vectors. Using one scale for the whole lattice
 # (not each candidate vector's own length) keeps long, skewed bases from "nearly" fitting.
-EXACT_TOL = 2e-5   # counts as exactly this lattice (~1e-5 relative length, ~0.001 deg)
+EXACT_TOL = 1e-4   # counts as exactly this lattice (~5e-5 relative length, ~0.006 deg: CIF rounding)
 NEAR_TOL = 5e-3    # "close to" this lattice (~0.25 % length, ~0.3 deg): an error unless exact
 
 
@@ -572,6 +572,9 @@ def _describe(fit):
     return f'ibrav = {fit.ibrav} ({FAMILY_OF[fit.ibrav]}), celldm {cd}'
 
 
+_DECISIONS = {}
+
+
 def qe_cell(structure, system=None, symmetrize=False, exact_tol=EXACT_TOL, near_tol=NEAR_TOL):
     """
     How `structure` is written to QE: ibrav, celldm, and the basis change to QE's vectors.
@@ -595,6 +598,28 @@ def qe_cell(structure, system=None, symmetrize=False, exact_tol=EXACT_TOL, near_
     Returns:
         QECell. qe_cell(qe_cell(s).structure) gives the same ibrav and celldm with M = identity.
     """
+    # the decision depends only on the lattice and these settings: cache it (generators ask often)
+    keys = ('ibrav', 'A', 'B', 'C', 'cosAB', 'cosAC', 'cosBC') + tuple(f'celldm({i})' for i in range(1, 7))
+    key = (np.ascontiguousarray(structure.lattice.matrix, dtype=float).tobytes(),
+           tuple((k, float((system or {})[k])) for k in keys if k in (system or {})),
+           bool(symmetrize), float(exact_tol), float(near_tol))
+    if key in _DECISIONS:
+        ibrav, cd, M, dev = _DECISIONS[key]
+        if ibrav == 0:
+            return QECell(ibrav=0, celldm={}, M=np.eye(3, dtype=np.int64), structure=structure,
+                          input_structure=structure)
+        return _build(structure, ibrav, cd, M, dev)
+    cell = _qe_cell(structure, system, symmetrize, exact_tol, near_tol)
+    cd = np.zeros(6)
+    for k, v in cell.celldm.items():
+        cd[int(k[7]) - 1] = v
+    if len(_DECISIONS) > 256:
+        _DECISIONS.clear()
+    _DECISIONS[key] = (cell.ibrav, cd, cell.M.copy(), cell.deviation)
+    return cell
+
+
+def _qe_cell(structure, system, symmetrize, exact_tol, near_tol):
     ibrav, celldm_vec, given = _system_ibrav_celldm(system)
     matrix = structure.lattice.matrix
 
@@ -649,12 +674,18 @@ def qe_cell(structure, system=None, symmetrize=False, exact_tol=EXACT_TOL, near_
         if symmetrize:
             near = fits.best(near_tol, short_only=True)
             return _build(structure, near.ibrav, _keep_volume(near, matrix), near.M, near.deviation)
+        exact = None
+        for _, lower in FAMILIES[[f for f, _ in FAMILIES].index(family) + 1:]:
+            exact = _fits(matrix, lower).best(exact_tol)
+            if exact is not None:
+                break
         raise ValueError(
             f'The lattice is close to, but not exactly, {family}: {_describe(near)} fits with a '
-            f'deviation of {near.deviation:.2g} (exact means below {exact_tol:g}). QE would use '
-            f'the ideal lattice, i.e. strain your structure. Either symmetrize it (pass '
-            f'qe_cell(structure, symmetrize=True).structure, and make k-paths from that structure), '
-            f"set 'ibrav' to a lower-symmetry lattice that fits exactly, or use ibrav = 0.")
+            f'deviation of {near.deviation:.2g} (exact means below {exact_tol:g}); it is exactly '
+            f"{FAMILY_OF[exact.ibrav]} (ibrav = {exact.ibrav}). Choose: 'ibrav': {exact.ibrav} to keep "
+            f"the lattice as it is, 'ibrav': 0 for the cell vectors as they are, or symmetrize to "
+            f'{family} with qe_cell(structure, symmetrize=True).structure (QE would otherwise strain '
+            f'the structure; make k-paths from the symmetrized structure).')
     raise RuntimeError('No Bravais lattice fitted; ibrav = 14 always should.')  # pragma: no cover
 
 
@@ -665,3 +696,63 @@ def _keep_volume(fit, matrix):
     vol_u = abs(np.linalg.det(matrix))
     cd[0] *= (vol_u / vol_q) ** (1 / 3)
     return cd
+
+
+# --------------------------------------------------------------------------------------------
+# k-paths
+# --------------------------------------------------------------------------------------------
+def _rational(T, tol=0.02, denominators=(1, 2, 3, 4, 6, 8, 12)):
+    """T rounded to the simplest rational matrix within tol (entries k/d), or None."""
+    for d in denominators:
+        R = np.rint(T * d) / d
+        if np.abs(T - R).max() <= tol and abs(np.linalg.det(R)) > 1e-6:
+            return R
+    return None
+
+
+def kpath_basis(kpath_dict, lattice_matrix):
+    """
+    Q with k (reciprocal basis of `lattice_matrix`) = k (basis of the k-path) @ Q.
+
+    A k-path dict made by elphonpy records the real-space lattice its crystal coordinates refer to
+    under 'lattice' (angstrom, Cartesian frame of the structure it was made from). Without that key
+    the coordinates are taken to be in the structure's own basis, as before.
+    """
+    if 'lattice' not in kpath_dict:
+        return np.eye(3)
+    A_kp = np.asarray(kpath_dict['lattice'], dtype=float)
+    A = np.asarray(lattice_matrix, dtype=float)
+    R = _rational(A_kp @ np.linalg.inv(A))
+    if R is None:
+        raise ValueError("The k-path was made for a different lattice (or orientation) than this "
+                         "structure's: make it with get_simple_kpath/get_custom_kpath from the same "
+                         "structure you pass here.")
+    return np.linalg.inv(R).T
+
+
+def _map_kpoints(obj, Q):
+    """Apply k -> k @ Q to every [x, y, z] in a (possibly nested) list; other entries unchanged."""
+    if isinstance(obj, (list, tuple, np.ndarray)) and len(obj) == 3 and all(
+            isinstance(x, (int, float, np.integer, np.floating)) for x in obj):
+        return [float(x) for x in _clean(np.asarray(obj, dtype=float) @ Q)]
+    if isinstance(obj, (list, tuple)):
+        return [_map_kpoints(x, Q) for x in obj]
+    return obj
+
+
+def kpath_to_qe(kpath_dict, cell):
+    """
+    The k-path in QE's reciprocal basis for `cell` (a QECell): a copy of kpath_dict with
+    'path_kpoints' and 'kpoints' converted and 'lattice' set to QE's. Returned unchanged (a shallow
+    copy) when nothing needs converting. Use this for anything you write in crystal coordinates
+    yourself, e.g. EPW filkf/filqf files.
+    """
+    Q = kpath_basis(kpath_dict, cell.input_structure.lattice.matrix) @ cell.M.T
+    out = dict(kpath_dict)
+    if np.allclose(Q, np.eye(3), atol=1e-12):
+        return out
+    for key in ('path_kpoints', 'kpoints'):
+        if key in out:
+            out[key] = _map_kpoints(out[key], Q)
+    out['lattice'] = cell.structure.lattice.matrix.tolist()
+    return out

@@ -4,7 +4,7 @@
   pseudo_dir = './pseudo/',
 /
 &SYSTEM
-  celldm(1) = 5.877060299999999,
+  celldm(1) = 5.877048247586145,
   celldm(3) = 1.0514469453376207,
   degauss = 0.02,
   ecutrho = 266,

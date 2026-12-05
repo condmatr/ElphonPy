@@ -1,0 +1,9 @@
+&inputph
+  tr2_ph=1d-14,
+  ldisp=.TRUE.,
+  nq1=3,
+  nq2=3,
+  nq3=2,
+  prefix='mgb2_gamma60',
+  fildyn='mgb2_gamma60.dyn',
+ /

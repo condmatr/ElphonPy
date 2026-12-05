@@ -5,7 +5,8 @@ import subprocess
 import pandas as pd
 import numpy as np
 import json
-from elphonpy.pw import PWInput, get_ibrav_celldm
+from elphonpy.pw import PWInput, get_ibrav_celldm, resolve_cell, system_for_qe, grid_for_qe
+from elphonpy.cell import kpath_to_qe
 from elphonpy.pseudo import get_pseudos
 
 logger = logging.getLogger(__name__)
@@ -33,6 +34,39 @@ def distance_kpt_spacing(high_sym_kpoints, line_density):
 
     return kpath, sym_kpt_idx
 
+def _seekpath(structure, symprec=0.01, angle_tolerance=5, atol=1e-5):
+    """
+    SeeK-path's path for `structure`, called exactly as pymatgen's KPathSeek does, plus the
+    real-space lattice its crystal coordinates refer to, rotated into the structure's frame.
+    """
+    import itertools
+    import spglib
+    from seekpath import get_path
+
+    species = [site.species for site in structure]
+    unique, numbers = [], []
+    for sps, group in itertools.groupby(species):
+        if sps in unique:
+            numbers.extend([unique.index(sps) + 1] * len(tuple(group)))
+        else:
+            unique.append(sps)
+            numbers.extend([len(unique)] * len(tuple(group)))
+    cell = (structure.lattice.matrix, structure.frac_coords, numbers)
+    spg_struct = spglib.standardize_cell(cell, to_primitive=False, no_idealize=True, symprec=symprec)
+    res = get_path(spg_struct, True, 'hpkot', atol, symprec, angle_tolerance)
+
+    path = [[res['path'][0][0]]]
+    for pnum in range(len(res['path']) - 1):
+        path[-1].append(res['path'][pnum][1])
+        if res['path'][pnum][1] != res['path'][pnum + 1][0]:
+            path.append([res['path'][pnum + 1][0]])
+    path[-1].append(res['path'][-1][1])
+
+    # rows rotate like the k-points in seekpath.get_path_orig_cell: v_structure_frame = v_std @ R
+    lattice = (np.asarray(res['primitive_lattice']) @ np.asarray(res['rotation_matrix'])).tolist()
+    return {'kpoints': res['point_coords'], 'path': path}, lattice
+
+
 def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
     """
     Creates kpath for desired structure using SeeKPath, outputs kpath dictionary.
@@ -42,11 +76,11 @@ def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
         line_density (float): density of points along path per reciprocal unit distance.
 
     Returns:
-	kpath_dict (dict): Dictionary containing kpath information.
+	kpath_dict (dict): Dictionary containing kpath information. The crystal coordinates refer to
+	SeeK-path's standard primitive cell; 'lattice' records that cell (angstrom, in the structure's
+	Cartesian frame) so the input generators can convert them to the basis written to QE.
     """
-    from pymatgen.symmetry.kpath import KPathSeek as seekpath
-    skp = seekpath(structure, symprec=0.01)
-    kpath = skp.kpath
+    kpath, lattice = _seekpath(structure, symprec=0.01)
     sym_kpt_list_clean = []
     sym_kpt_list = []
 
@@ -70,7 +104,8 @@ def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
     kpath_dict = {'path_symbols':sym_list,
                   'path_kpoints':sym_kpt_list_clean,
                   'path_idx_wrt_kpt':sym_idx,
-                  'kpoints':kpoint_list}
+                  'kpoints':kpoint_list,
+                  'lattice':lattice}
 
     with open(filpath, 'w') as f:
         json.dump(kpath_dict, f, default=int)
@@ -98,7 +133,8 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
         line_density (float): density of points along path per reciprocal unit distance.
         
     Returns:
-        kpath_dict (dict): Dictionary containing kpath information.
+        kpath_dict (dict): Dictionary containing kpath information. 'lattice' records the
+        structure's lattice, whose reciprocal basis the crystal coordinates refer to.
     """
     
     recip_lat = structure.lattice.reciprocal_lattice
@@ -144,7 +180,8 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
     kpath_dict = {'path_symbols':kp_sym,
                   'path_kpoints':path_kp,
                   'path_idx_wrt_kpt':kp_sym_idx,
-                  'kpoints':kpt_out}
+                  'kpoints':kpt_out,
+                  'lattice':structure.lattice.matrix.tolist()}
     with open(filpath, 'w') as f:
         json.dump(kpath_dict, f, default=int)
     return kpath_dict
@@ -172,11 +209,7 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
     pmd_bands = param_dict_bands
 
     pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
-    
-    if 'ibrav' not in pmd_scf['system'].keys():
-        celldm_dict = get_ibrav_celldm(structure)
-        pmd_scf['system'].update(celldm_dict)
-        pmd_bands['system'].update(celldm_dict)
+    cell = resolve_cell(structure, pmd_scf)
  
     if 'ecutwfc' not in pmd_scf['system'].keys():
         pmd_scf['system'].update({'ecutwfc':min_ecutwfc*multE})
@@ -188,17 +221,23 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
     if 'ecutrho' not in pmd_bands['system'].keys():
         pmd_bands['system'].update({'ecutrho':min_ecutrho*multE})
 
-    kp_out = kpath_dict['kpoints']
+    kp_out = kpath_to_qe(kpath_dict, cell)['kpoints']
 
-    scf_calc = PWInput(structure=structure, pseudo=pseudopotentials, control=pmd_scf['control'],
-                       electrons=pmd_scf['electrons'], system=pmd_scf['system'], cell=None,
-                       kpoints_grid=pmd_scf['kpoint_grid'],
-                       kpoints_shift=pmd_scf.get('kpoint_shift', (0, 0, 0)), ions=None)
+    # the bands run uses the scf cell unless its own dict sets ibrav
+    bands_system = dict(pmd_bands['system'])
+    if 'ibrav' not in bands_system:
+        bands_system.update({k: v for k, v in system_for_qe(pmd_scf['system'], cell).items()
+                             if k == 'ibrav' or k.startswith('celldm(') or k in ('A', 'B', 'C', 'cosAB', 'cosAC', 'cosBC')})
+
+    grid, shift = grid_for_qe(cell, pmd_scf['kpoint_grid'], pmd_scf.get('kpoint_shift', (0, 0, 0)))
+    scf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=pmd_scf['control'],
+                       electrons=pmd_scf['electrons'], system=system_for_qe(pmd_scf['system'], cell), cell=None,
+                       kpoints_grid=grid, kpoints_shift=shift, ions=None)
     scf_calc.write_file(f'{workdir}/{prefix}_scf.in')
 
-    bands_calc =  PWInput(structure=structure, pseudo=pseudopotentials,
+    bands_calc =  PWInput(structure=cell.structure, pseudo=pseudopotentials,
                           control=pmd_bands['control'], electrons=pmd_bands['electrons'],
-                          system=pmd_bands['system'])
+                          system=bands_system)
     temp = str(bands_calc).splitlines(keepends=True)
     for i, line in enumerate(temp):
         if 'K_POINTS' in line:

@@ -12,8 +12,6 @@
    "occupations": "smearing",
    "smearing": "mv",
    "degauss": 0.02,
-   "ibrav": 1,
-   "celldm(1)": 9.259677,
    "ecutwfc": 75,
    "ecutrho": 537
   },
