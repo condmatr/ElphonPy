@@ -1,7 +1,6 @@
 import logging
 import re
 import os
-import subprocess
 import pandas as pd
 import numpy as np
 import json
@@ -69,48 +68,33 @@ def _seekpath(structure, symprec=0.01, angle_tolerance=5, atol=1e-5):
 
 def get_simple_kpath(structure, line_density=100, filpath='./kpath.json'):
     """
-    Creates kpath for desired structure using SeeKPath, outputs kpath dictionary.
+    Creates the k-path of SeeK-path's first continuous segment (e.g. G-H-N-G-P-H for bcc) and
+    returns it in the same format as get_custom_kpath, so it works with every function that takes
+    a kpath_dict. Later segments of SeeK-path's path (after a jump) are left out.
 
     Args:
-	structure (Pymatgen Structure or IStructure): Input structure.
-        line_density (float): density of points along path per reciprocal unit distance.
+        structure (Pymatgen Structure or IStructure): Input structure.
+        line_density (float): density of points along path per reciprocal unit distance
+            (same meaning as in get_custom_kpath).
+        filpath (str): where to save the kpath dict as JSON.
 
     Returns:
-	kpath_dict (dict): Dictionary containing kpath information. The crystal coordinates refer to
-	SeeK-path's standard primitive cell; 'lattice' records that cell (angstrom, in the structure's
-	Cartesian frame) so the input generators can convert them to the basis written to QE.
+        kpath_dict (dict): as get_custom_kpath: 'path_symbols', 'path_kpoints' (crystal
+        coordinates of the structure's own reciprocal lattice), 'path_idx_wrt_kpt', 'kpoints',
+        'lattice'. Gamma is written '$\\Gamma$'.
     """
+    from elphonpy.cell import kpath_basis
     kpath, lattice = _seekpath(structure, symprec=0.01)
-    sym_kpt_list_clean = []
-    sym_kpt_list = []
-
-    for i, sym_path in enumerate(kpath['path']):
-        for j, sym in enumerate(sym_path):
-            if j == len(sym_path)-1 and i != len(kpath['path'])-1:
-                sym_kpt_list.append(kpath['kpoints'][sym])
-                sym_kpt_list.append('break')
-                sym_kpt_list_clean.append(kpath['kpoints'][sym])
-            else:
-                sym_kpt_list.append(kpath['kpoints'][sym])
-                sym_kpt_list_clean.append(kpath['kpoints'][sym])
-            
-    kpoint_list, sym_idx = distance_kpt_spacing(sym_kpt_list, line_density)
-    sym_list = kpath['path']
-
-    for i in range(len(sym_list)):
-        if sym_list[i] == 'GAMMA':
-            sym_list[i] = '$\\Gamma$'
-
-    kpath_dict = {'path_symbols':sym_list,
-                  'path_kpoints':sym_kpt_list_clean,
-                  'path_idx_wrt_kpt':sym_idx,
-                  'kpoints':kpoint_list,
-                  'lattice':lattice}
-
-    with open(filpath, 'w') as f:
-        json.dump(kpath_dict, f, default=int)
-
-    return kpath_dict
+    segment = kpath['path'][0]
+    if len(kpath['path']) > 1:
+        logger.info('SeeK-path segments left out of the k-path: %s',
+                    ' | '.join('-'.join(seg) for seg in kpath['path'][1:]))
+    # SeeK-path's coordinates refer to its own primitive cell: express them in the structure's basis
+    Q = kpath_basis({'lattice': lattice}, structure.lattice.matrix)
+    points = [(np.round(np.asarray(kpath['kpoints'][sym]) @ Q, 10) + 0.0).tolist() for sym in segment]
+    symbols = ['$\\Gamma$' if sym == 'GAMMA' else sym for sym in segment]
+    return get_custom_kpath(structure, {'path_symbols': symbols, 'path_kpoints': points},
+                            line_density=line_density, filpath=filpath)
 
 
 def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='./kpath.json'):
@@ -253,16 +237,42 @@ def bands_input_gen(prefix, structure, pseudos, param_dict_scf, param_dict_bands
 
 def get_fermi_e(filename):
     """
-    Pulls Fermi Energy from specified file. 
+    Pulls the Fermi energy from a pw.x output file (scf, nscf, relax).
+
+    The last value in the file is returned, so a relax output gives the final structure's. With
+    fixed occupations (insulators), where pw.x prints no Fermi energy, the highest occupied level
+    is returned.
 
     Args:
         filename (str): Path to directory and file name to get Fermi Energy from.
-    
+
     Returns:
-        fermi_energy (float): Fermi energy from calculation.
+        fermi_energy (float): Fermi energy from calculation [eV].
     """
-    fermi = subprocess.run('grep Fermi' + f' {filename} ' + "| awk '{print $5}'", shell=True, capture_output=True)
-    return float(fermi.stdout)
+    number = r'(-?\d+\.\d*(?:[eE][-+]?\d+)?)'
+    fermi, two_fermi, homo = None, None, None
+    with open(filename, errors='replace') as f:
+        for line in f:
+            if 'Fermi energ' in line:
+                m = re.search(r'the Fermi energy is\s+' + number, line)
+                if m:
+                    fermi, two_fermi, homo = float(m.group(1)), None, None
+                    continue
+                m = re.search(r'Fermi energies are\s+' + number + r'\s+' + number, line)
+                if m:
+                    fermi, two_fermi, homo = None, (float(m.group(1)), float(m.group(2))), None
+            elif 'highest occupied' in line:
+                m = re.search(r'level(?:s)?\s*\(ev\):\s*' + number, line)
+                if m:
+                    fermi, two_fermi, homo = None, None, float(m.group(1))
+    if fermi is not None:
+        return fermi
+    if two_fermi is not None:
+        raise ValueError(f'{filename} gives two Fermi energies (spin up {two_fermi[0]} eV, spin down '
+                         f'{two_fermi[1]} eV; fixed total magnetization); choose one.')
+    if homo is not None:
+        return homo
+    raise ValueError(f'No Fermi energy (or highest occupied level) found in {filename}.')
 
 def parse_filband(filband, npl=10, save=True, save_dir='./bands'):
     """
@@ -406,7 +416,7 @@ def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_ma
         chose_ax = True
 
     # bands drawn below (E - E_F); default limits follow the plotted data
-    plotted_bands = [f'{idx}' for idx in range(1, len(bands_df.columns)-1)]
+    plotted_bands = [f'{idx}' for idx in range(nbnds)]
     y_min, y_max = _padded_limits(bands_df[plotted_bands].values - fermi_e, y_min, y_max)
 
     # Gotta do this for broken kpaths, not sure how to improve to make this more readable/predictable when modifying

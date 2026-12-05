@@ -183,7 +183,8 @@ def plot_wannier_dft_bands(prefix, band_kpath_dict, fermi_e=0, reduce_wann=1, ba
     y_min_wann = min(wann_bands_df['band_data'])-1 if y_min is None else y_min + fermi_e
     y_max_wann = max(wann_bands_df['band_data'])+1 if y_max is None else y_max + fermi_e
     
-    for i, high_sym in enumerate(band_kpath_dict['path_symbols']):
+    from elphonpy.bands import latexify
+    for i, high_sym in enumerate(latexify(sym) for sym in band_kpath_dict['path_symbols']):
         sym_idx = band_kpath_dict['path_idx_wrt_kpt'][i]
         x_sym = bands_df['recip'].iloc[sym_idx]
         ax.axvline(x_sym, lw=0.3, c='k')
@@ -193,8 +194,8 @@ def plot_wannier_dft_bands(prefix, band_kpath_dict, fermi_e=0, reduce_wann=1, ba
     
     wann_bands_df = wann_bands_df.iloc[::reduce_wann, :]
     
-    for idx in range(1,len(bands_df.columns)-1):
-        ax.plot(bands_df['recip'], bands_df[f'{idx}'].values, lw=1, c='r', zorder=1)
+    for band in [c for c in bands_df.columns if c != 'recip']:
+        ax.plot(bands_df['recip'], bands_df[band].values, lw=1, c='r', zorder=1)
     ax.scatter(wann_bands_df['recip']*factor, wann_bands_df['band_data'], s=s, c='k', zorder=2)
     
     ax.set_xlim(0,max(bands_df['recip']))

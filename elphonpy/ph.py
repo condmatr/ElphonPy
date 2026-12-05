@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 from elphonpy.pseudo import input_pseudos
 from elphonpy.pw import get_ibrav_celldm, PWInput, to_str, resolve_cell, system_for_qe, grid_for_qe
 from elphonpy.cell import qe_cell, kpath_to_qe, BOHR_TO_ANGSTROM
-from elphonpy.bands import join_last_to_first_latex, _padded_limits
+from elphonpy.bands import join_last_to_first_latex, latexify, _padded_limits
 
 logger = logging.getLogger(__name__)
 
@@ -239,7 +239,7 @@ def plot_phonons(prefix, kpath_dict, axis=None, workdir='./phonons', y_min=None,
             axis.text(x_sym/max(phonons_df['recip']), hsym_height, f'{high_sym}', ha='center', va='center', transform=axis.transAxes) 
 
     else:
-        for i, high_sym in enumerate(kpath_dict['path_symbols']):
+        for i, high_sym in enumerate(latexify(sym) for sym in kpath_dict['path_symbols']):
             sym_idx = kpath_dict['path_idx_wrt_kpt'][i]
             x_sym = phonons_df['recip'].iloc[sym_idx]
             axis.axvline(x_sym, lw=0.3, c='k')

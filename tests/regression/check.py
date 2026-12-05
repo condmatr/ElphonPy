@@ -951,6 +951,29 @@ def parse_bands(ctx):
 
 
 @case
+def fermi_energy(ctx):
+    """get_fermi_e on the output layouts pw.x writes (lines as printed by QE 7.x)."""
+    from elphonpy.bands import get_fermi_e
+    head = '     Program PWSCF v.7.2 starts on  5Dec2026\n'
+    files = {
+        'metal': '     the Fermi energy is    17.1234 ev\n',
+        'relax_three_steps': ''.join(f'     the Fermi energy is    {e} ev\n' for e in ('16.9000', '17.0500', '17.1001')),
+        'fermi_dirac_header': '     number of electrons       =        13.00\n'
+                              '     Fermi-Dirac smearing, width (Ry)=  1.0000E-02\n'
+                              '     the Fermi energy is    12.5000 ev\n',
+        'negative': '     the Fermi energy is    -3.2100 ev\n',
+        'insulator_homo_lumo': '     highest occupied, lowest unoccupied level (ev):     6.2345    7.0012\n',
+        'insulator_homo': '     highest occupied level (ev):     6.2345\n',
+        'two_fermi_energies': '     the spin up/dw Fermi energies are     9.8765    9.5432 ev\n',
+        'bands_run': '     End of band structure calculation\n',
+    }
+    for name, body in files.items():
+        Path(f'{name}.out').write_text(head + body)
+        ctx.call(name, get_fermi_e, f'{name}.out')
+    ctx.call('missing_file', get_fermi_e, 'nope.out')
+
+
+@case
 def parse_phonons(ctx):
     from elphonpy.bands import get_custom_kpath
     from elphonpy.ph import plot_phonons
