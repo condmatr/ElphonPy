@@ -5,7 +5,7 @@ import re
 import numpy as np
 import math
 from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-from elphonpy.pseudo import get_pseudos
+from elphonpy.pseudo import input_pseudos
 from elphonpy.cell import qe_cell, EXACT_TOL
 from monty.io import zopen
 from pymatgen.core.lattice import Lattice
@@ -639,7 +639,7 @@ def automatic_kppa(structure, kppa):
     return tuple(num_div)
         
 
-def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./scf'):
+def scf_input_gen(prefix, structure, pseudos, param_dict, workdir='./scf'):
     
     """
     Prepares input file for QE SCF calculation, writes input file to workdir. 
@@ -647,10 +647,10 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
     Args:
         prefix (str): prefix of input/output files for scf calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict['control'] sets it.
         param_dict  (dict): A dict containing sections for input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         workdir (str): target directory for writing SCF input file.
     """
     
@@ -658,16 +658,12 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd, workdir)
     cell = resolve_cell(structure, pmd)
     
-    if 'ecutwfc' not in pmd['system'].keys():
-        pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd['system'].keys():
-        pmd['system'].update({'ecutrho':min_ecutrho*multE})
 
     grid, shift = grid_for_qe(cell, pmd['kpoint_grid'], pmd.get('kpoint_shift', (0, 0, 0)))
-    scf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=pmd['control'],
+    scf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=control,
                        electrons=pmd['electrons'], system=system_for_qe(pmd['system'], cell), cell=None,
                        kpoints_grid=grid, kpoints_shift=shift, ions=None)
     
@@ -675,43 +671,39 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
     
     logger.info('SCF input file written to %s', workdir)
 
-def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./nscf'):
+def nscf_input_gen(prefix, structure, pseudos, param_dict, workdir='./nscf'):
     """
     Prepares input file for QE NSCF calculation, writes input file to workdir. 
 
     Args:
         prefix (str): prefix of input/output files for scf calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict['control'] sets it.
         param_dict  (dict): A dict containing sections for input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         workdir (str): target directory for writing SCF input file.
     """
     os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd, workdir)
     cell = resolve_cell(structure, pmd)
     
-    if 'ecutwfc' not in pmd['system'].keys():
-        pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd['system'].keys():
-        pmd['system'].update({'ecutrho':min_ecutrho*multE})
     system = system_for_qe(pmd['system'], cell)
     grid, kpoint_shift = grid_for_qe(cell, pmd['kpoint_grid'], pmd.get('kpoint_shift', (0, 0, 0)))
     
     if 'kpoint_mode' in pmd.keys() and pmd['kpoint_mode'] == 'automatic':
         nscf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials,
-                            control=pmd['control'], electrons=pmd['electrons'],
+                            control=control, electrons=pmd['electrons'],
                             system=system,kpoints_mode=pmd['kpoint_mode'],
                             kpoints_grid=grid, kpoints_shift=kpoint_shift)
         nscf_calc.write_file(f'{workdir}/{prefix}_nscf.in')
     
     else:
         nscf_calc =  PWInput(structure=cell.structure, pseudo=pseudopotentials,
-                             control=pmd['control'], electrons=pmd['electrons'],
+                             control=control, electrons=pmd['electrons'],
                              system=system)
         temp = str(nscf_calc).splitlines(keepends=True)
         for i, line in enumerate(temp):
@@ -743,33 +735,29 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
     
     logger.info('NSCF input file written to %s', workdir)
     
-def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./relax'):
+def relax_input_gen(prefix, structure, pseudos, param_dict, workdir='./relax'):
     """
     Prepares input file for QE SCF Relax calculation, writes input file to workdir. 
 
     Args:
         prefix (str): prefix of input/output files for scf calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict['control'] sets it.
         param_dict  (dict): A dict containing sections for input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         workdir (str): target directory for writing SCF input file.
     """
     os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd, workdir)
     cell = resolve_cell(structure, pmd)
     
-    if 'ecutwfc' not in pmd['system'].keys():
-        pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd['system'].keys():
-        pmd['system'].update({'ecutrho':min_ecutrho*multE})
     
     grid, shift = grid_for_qe(cell, pmd['kpoint_grid'], pmd.get('kpoint_shift', (0, 0, 0)))
-    relax_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=pmd['control'],
+    relax_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=control,
                          electrons=pmd['electrons'], system=system_for_qe(pmd['system'], cell), cell=pmd['cell'],
                          kpoints_grid=grid, kpoints_shift=shift, ions=pmd['ions'])
     

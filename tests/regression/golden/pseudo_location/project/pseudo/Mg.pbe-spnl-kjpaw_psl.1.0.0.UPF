@@ -1,0 +1,4 @@
+<!-- header only (truncated copy for elphonpy tests) -->
+<UPF version="2.0.1">
+  <PP_HEADER generated="Generated using 'atomic' code by A. Dal Corso  v.7.2" author="ADC" date="18Mar2024" comment="" element="Mg" pseudo_type="PAW" relativistic="scalar" is_ultrasoft="true" is_paw="true" is_coulomb="false" has_so="false" has_wfc="true" has_gipaw="false" paw_as_gipaw="false" core_correction="true" functional=" SLA  PW   PBX  PBC" z_valence="10.000000000000000" total_psenergy="-141.29034962522607" wfc_cutoff="58.120907926466501" rho_cutoff="385.11524831816627" l_max="1" l_max_rho="2" l_local="2" mesh_size="1129" number_of_wfc="3" number_of_proj="4"/>
+</UPF>

@@ -1,0 +1,188 @@
+{
+ "read_upf.B.pbe-n-kjpaw_psl.1.0.0.UPF": {
+  "filename": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "folder": "library",
+  "z_valence": 3.0,
+  "pseudo_type": "PAW",
+  "functional": "PBE",
+  "relativistic": "scalar"
+ },
+ "read_upf.Nb.upf": {
+  "filename": "Nb.upf",
+  "folder": "library",
+  "z_valence": 13.0,
+  "pseudo_type": "NC",
+  "functional": "PBE",
+  "relativistic": "scalar"
+ },
+ "read_upf.nb_lda_v1.uspp.F.UPF": {
+  "filename": "nb_lda_v1.uspp.F.UPF",
+  "folder": "library",
+  "z_valence": 13.0,
+  "pseudo_type": "US",
+  "functional": "PZ",
+  "relativistic": null
+ },
+ "read_upf.nb_pbe_v1.uspp.F.UPF": {
+  "filename": "nb_pbe_v1.uspp.F.UPF",
+  "folder": "library",
+  "z_valence": 13.0,
+  "pseudo_type": "US",
+  "functional": "PBE",
+  "relativistic": null
+ },
+ "find.folder": {
+  "B": {
+   "filename": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+   "folder": "project/pseudo",
+   "z_valence": 3.0,
+   "pseudo_type": "PAW",
+   "functional": "PBE",
+   "relativistic": "scalar"
+  },
+  "Mg": {
+   "filename": "Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF",
+   "folder": "project/pseudo",
+   "z_valence": 10.0,
+   "pseudo_type": "PAW",
+   "functional": "PBE",
+   "relativistic": "scalar"
+  }
+ },
+ "find.folder_trailing_slash": {
+  "B": {
+   "filename": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+   "folder": "project/pseudo",
+   "z_valence": 3.0,
+   "pseudo_type": "PAW",
+   "functional": "PBE",
+   "relativistic": "scalar"
+  },
+  "Mg": {
+   "filename": "Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF",
+   "folder": "project/pseudo",
+   "z_valence": 10.0,
+   "pseudo_type": "PAW",
+   "functional": "PBE",
+   "relativistic": "scalar"
+  }
+ },
+ "find.list": {
+  "B": {
+   "filename": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+   "folder": "library",
+   "z_valence": 3.0,
+   "pseudo_type": "PAW",
+   "functional": "PBE",
+   "relativistic": "scalar"
+  },
+  "Nb": {
+   "filename": "nb_pbe_v1.uspp.F.UPF",
+   "folder": "library",
+   "z_valence": 13.0,
+   "pseudo_type": "US",
+   "functional": "PBE",
+   "relativistic": null
+  }
+ },
+ "find.several_for_one_element": {
+  "exception": "ValueError: Several pseudopotentials for Nb ('Nb.upf', 'nb_lda_v1.uspp.F.UPF', 'nb_pbe_v1.uspp.F.UPF'). Pass a list of the files to use, e.g. pseudos=['library/Nb.upf', ...]."
+ },
+ "find.element_missing": {
+  "exception": "ValueError: No pseudopotential for Mg in folder 'library'."
+ },
+ "find.mixed_functionals": {
+  "exception": "ValueError: The pseudopotentials are made with different functionals (B.pbe-n-kjpaw_psl.1.0.0.UPF: PBE, nb_lda_v1.uspp.F.UPF: PZ)."
+ },
+ "find.different_folders": {
+  "exception": "ValueError: The pseudopotentials are in different folders (['library', 'project/pseudo']); pw.x reads them all from one pseudo_dir, so put them in one folder."
+ },
+ "find.folder_missing": {
+  "exception": "FileNotFoundError: Pseudopotential folder 'no_such_folder' not found (relative paths start from the current working directory)."
+ },
+ "find.old_pseudo_dict": {
+  "exception": "TypeError: Pseudo dicts are no longer used: pass the folder holding the .upf files (e.g. pseudos='pseudo'), or a list of .upf files, and give ecutwfc and ecutrho in the system dict."
+ },
+ "get_num_valence.mgb2": {
+  "return": 16.0
+ },
+ "scf.nested": {
+  "return": null
+ },
+ "scf.nested.lines": [
+  "pseudo_dir = '../../pseudo/',",
+  "B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+ ],
+ "scf.beside": {
+  "return": null
+ },
+ "scf.beside.lines": [
+  "pseudo_dir = '../pseudo/',",
+  "B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+ ],
+ "scf.here": {
+  "return": null
+ },
+ "scf.here.lines": [
+  "pseudo_dir = 'project/pseudo/',",
+  "B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+ ],
+ "scf.absolute": {
+  "return": null
+ },
+ "scf.absolute.lines": [
+  "pseudo_dir = '../../pseudo/',",
+  "B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+ ],
+ "scf.explicit_right": {
+  "return": null
+ },
+ "scf.explicit_right.warnings": [],
+ "scf.explicit_right.lines": [
+  "pseudo_dir = '../pseudo/',",
+  "B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+ ],
+ "scf.explicit_wrong": {
+  "return": null
+ },
+ "scf.explicit_wrong.warnings": [
+  "control pseudo_dir = '../../pseudo/' is used as given, but seen from 'project/explicit_wrong' it does not hold B.pbe-n-kjpaw_psl.1.0.0.UPF, Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF. Leave pseudo_dir out to have it written for you."
+ ],
+ "scf.explicit_wrong.lines": [
+  "pseudo_dir = '../../pseudo/',",
+  "B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF",
+  "Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+ ],
+ "dict_unchanged": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "mgb2"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ecutwfc": 70.0,
+   "ecutrho": 462.0
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   6,
+   6,
+   6
+  ]
+ },
+ "scf.no_ecutwfc": {
+  "exception": "ValueError: param_dict['system'] has no 'ecutwfc': give both cutoffs (Ry). Pseudopotentials: B.pbe-n-kjpaw_psl.1.0.0.UPF (PAW), Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF (PAW). Usually ecutrho = 4 x ecutwfc for norm-conserving (NC/SL) and 8-12 x ecutwfc for ultrasoft/PAW; converge them."
+ },
+ "scf.no_ecutrho": {
+  "exception": "ValueError: param_dict['system'] has no 'ecutrho': give both cutoffs (Ry). Pseudopotentials: B.pbe-n-kjpaw_psl.1.0.0.UPF (PAW), Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF (PAW). Usually ecutrho = 4 x ecutwfc for norm-conserving (NC/SL) and 8-12 x ecutwfc for ultrasoft/PAW; converge them."
+ }
+}

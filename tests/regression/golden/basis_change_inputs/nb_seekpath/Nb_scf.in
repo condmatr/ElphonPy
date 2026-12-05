@@ -1,7 +1,7 @@
 &CONTROL
   calculation = 'scf',
   prefix = 'nb',
-  pseudo_dir = './pseudo/',
+  pseudo_dir = '../../../fixtures/pseudo/',
 /
 &SYSTEM
   celldm(1) = 5.79442134472805,

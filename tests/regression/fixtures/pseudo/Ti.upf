@@ -1,0 +1,27 @@
+<!-- header only (truncated copy for elphonpy tests) -->
+<UPF version="2.0.1">
+  <PP_HEADER
+generated="Generated using ONCVPSP code by D. R. Hamann"
+author="anonymous"
+date="171031"
+comment=""
+element="Ti"
+pseudo_type="NC"
+relativistic="scalar"
+is_ultrasoft="F"
+is_paw="F"
+is_coulomb="F"
+has_so="F"
+has_wfc="F"
+has_gipaw="F"
+core_correction="T"
+functional="PBE"
+z_valence="   12.00"
+total_psenergy="  -1.16134142969E+02"
+rho_cutoff="   1.58500000000E+01"
+l_max="2"
+l_local="-1"
+mesh_size="  1586"
+number_of_wfc="4"
+number_of_proj="6"/>
+</UPF>

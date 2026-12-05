@@ -5,8 +5,7 @@
  "dict_after.scf": {
   "control": {
    "calculation": "scf",
-   "prefix": "labi3",
-   "pseudo_dir": "./pseudo/"
+   "prefix": "labi3"
   },
   "system": {
    "occupations": "smearing",

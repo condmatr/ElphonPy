@@ -1,7 +1,7 @@
 &CONTROL
   calculation = 'scf',
   prefix = 'monoclinic_c',
-  pseudo_dir = './pseudo/',
+  pseudo_dir = '../../../../fixtures/pseudo/',
 /
 &SYSTEM
   celldm(1) = 9.63760323559143,

@@ -36,7 +36,9 @@ not from elphonpy.
 - `nb/`: real Nb output at 60 GPa (relax, scf, `band.dat`, `freq.gp`, Wannier `band.dat`, two `a2F` files, PDOS files thinned to every 25th energy row).
 - `mgb2/MgB2_relax.out`: relax output in `alat` units (ibrav != 0).
 - `soc_pdos/`: **synthetic** spin-orbit PDOS in projwfc.x's format, made by `make_soc_pdos.py`.
-- `pseudo_dict.json`: entries for B, Bi, La, Mg, Nb, Ti from the pslibrary dict.
+- `pseudo/`: header-only copies of the user's UPF files for B, Bi, La, Mg, Nb, Ti (the `pseudos` folder the
+  generator cases use). `pseudo_extra/`: a GBRV UPF v1 file, an LDA file and a second Nb, for the
+  file-selection errors.
 - `ibrav2cell.json`: QE's own lattice vectors (`ibrav2cell.x`, i.e. `Modules/latgen.f90`) for every ibrav, three random celldm sets each, made by `make_ibrav2cell.py`. `elphonpy.cell.latgen` must match them to 1e-12 bohr, so the check never needs QE installed.
 
 ## Not covered

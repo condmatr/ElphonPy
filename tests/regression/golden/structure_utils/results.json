@@ -551,56 +551,5 @@
   "False": ".FALSE.",
   "4": 4,
   "None": null
- },
- "nb.get_pseudos": {
-  "return": [
-   {
-    "Nb": "Nb.upf"
-   },
-   47,
-   266
-  ]
- },
- "mgb2.get_pseudos": {
-  "return": [
-   {
-    "B": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
-    "Mg": "Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
-   },
-   58,
-   385
-  ]
- },
- "labi3.get_pseudos": {
-  "return": [
-   {
-    "Bi": "Bi.pbe-dn-kjpaw_psl.1.0.0.UPF",
-    "La": "La.pbe-spfn-kjpaw_psl.1.0.0.UPF"
-   },
-   75,
-   537
-  ]
- },
- "ti_omega.get_pseudos": {
-  "return": [
-   {
-    "Ti": "Ti.upf"
-   },
-   52,
-   575
-  ]
- },
- "nbb2.get_pseudos": {
-  "return": [
-   {
-    "B": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
-    "Nb": "Nb.upf"
-   },
-   47,
-   266
-  ]
- },
- "mgb2.get_num_valence": {
-  "return": 16
  }
 }

@@ -3,25 +3,25 @@ import os
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
-from elphonpy.pseudo import get_pseudos
+from elphonpy.pseudo import input_pseudos
 from elphonpy.pw import get_ibrav_celldm, PWInput, to_str, resolve_cell, system_for_qe, grid_for_qe
 from elphonpy.cell import qe_cell, kpath_to_qe, BOHR_TO_ANGSTROM
 from elphonpy.bands import join_last_to_first_latex, _padded_limits
 
 logger = logging.getLogger(__name__)
 
-def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_ph, multE=1.0, workdir='./phonons'):
+def phonon_input_gen(prefix, structure, pseudos, param_dict_scf, param_dict_ph, workdir='./phonons'):
     """
     Prepares input file for QE Phonons calculation, writes input file to workdir. 
 
     Args:
         prefix (str): prefix of input/output files for SCF + PH calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict_scf['control'] sets it.
         param_dict_scf (dict): A dict containing sections for SCF calculation input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         param_dict_ph  (dict): A dict containing sections for SCF calculation input file ('inputph').
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in scf_param_dict.
         workdir (str): target directory for writing SCF + PH input files. (default: './phonons').
     """
     os.makedirs(f'{workdir}', exist_ok=True)
@@ -29,18 +29,12 @@ def phonon_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_
     pmd_scf = param_dict_scf
     cell = resolve_cell(structure, pmd_scf)
         
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict)
-    
     pmd_scf['control'].update({'prefix':str(prefix).lower()})
-    
-    if 'ecutwfc' not in pmd_scf['system'].keys():
-        pmd_scf['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd_scf['system'].keys():
-        pmd_scf['system'].update({'ecutrho':min_ecutrho*multE})
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd_scf, workdir, 'param_dict_scf')
     
     grid, shift = grid_for_qe(cell, pmd_scf['kpoint_grid'], pmd_scf.get('kpoint_shift', (0, 0, 0)))
     scf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials,
-                               control=pmd_scf['control'], electrons=pmd_scf['electrons'],
+                               control=control, electrons=pmd_scf['electrons'],
                                system=system_for_qe(pmd_scf['system'], cell),kpoints_grid=grid,
                                kpoints_shift=shift)
     
@@ -142,7 +136,7 @@ def _matdyn_cell(structure, param_dict_scf, fc_path):
     return auto
 
 
-def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='phonons', param_dict_scf=None):
+def matdyn(prefix, structure, kpath_dict, fc_file_str, workdir='phonons', param_dict_scf=None):
     
     """
     Prepares input file for QE matdyn.x calculation, writes input file to workdir. 
@@ -150,7 +144,6 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
     Args:
         prefix (str): prefix of input/output files for SCF + PH calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use.
         fc_file_str (str): Name of force constants output file after running q2r.x.
         workdir (str): path to phonon calculation directory from current working directory.
         param_dict_scf (dict): the SCF dict given to phonon_input_gen. The q-path is written in
@@ -162,9 +155,6 @@ def matdyn(prefix, structure, kpath_dict, pseudo_dict, fc_file_str, workdir='pho
         qp_dict (dict): q-path dictionary.
     """
     
-    pseudopotentials = get_pseudos(structure, pseudo_dict)
-    pseudopotentials = pseudopotentials[0]
-
     matdyn_dict = {'asr':'simple',
                    'flfrq':f'{str.lower(prefix)}.freq'
                   }

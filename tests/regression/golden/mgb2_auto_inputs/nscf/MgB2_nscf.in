@@ -1,14 +1,14 @@
 &CONTROL
   calculation = 'nscf',
   prefix = 'mgb2',
-  pseudo_dir = './pseudo/',
+  pseudo_dir = '../../../fixtures/pseudo/',
 /
 &SYSTEM
   celldm(1) = 5.831694820595127,
   celldm(3) = 1.1419313026571614,
   degauss = 0.02,
-  ecutrho = 385,
-  ecutwfc = 58,
+  ecutrho = 462.0,
+  ecutwfc = 70.0,
   ibrav = 4,
   nbnd = 20,
   occupations = 'smearing',

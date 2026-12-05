@@ -1,7 +1,7 @@
 &CONTROL
   calculation = 'bands',
   prefix = 'nb',
-  pseudo_dir = './pseudo/',
+  pseudo_dir = '../../../fixtures/pseudo/',
 /
 &SYSTEM
   degauss = 0.02,

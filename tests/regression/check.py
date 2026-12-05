@@ -212,8 +212,9 @@ class Ctx:
         return value
 
 
-def pseudo_dict():
-    return json.loads((FIX / 'pseudo_dict.json').read_text())
+def pseudos():
+    """The fixture pseudopotential folder (header-only copies of the user's UPF files)."""
+    return str(FIX / 'pseudo')
 
 
 # --------------------------------------------------------------------------
@@ -349,7 +350,8 @@ def ti_dicts():
 
 
 def minimal_dicts(prefix, kgrid, **system):
-    scf = {'control': {'calculation': 'scf', 'prefix': prefix.lower(), 'pseudo_dir': './pseudo/'},
+    """No pseudo_dir: the generators write it relative to the workdir."""
+    scf = {'control': {'calculation': 'scf', 'prefix': prefix.lower()},
            'system': {'occupations': 'smearing', 'smearing': 'mv', 'degauss': 0.02, **system},
            'electrons': {'conv_thr': 1e-10},
            'kpoint_grid': list(kgrid)}
@@ -364,7 +366,6 @@ def minimal_dicts(prefix, kgrid, **system):
 def structure_utils(ctx):
     from elphonpy.pw import (angs_to_bohr, automatic_kppa, get_cell_params, get_ibrav_celldm,
                              kpt_res_grid, to_str)
-    from elphonpy.pseudo import get_num_valence, get_pseudos
 
     structs = {'nb': nb_structure(), 'ti_omega': ti_omega_structure(), 'mgb2': mgb2_structure(),
                'labi3': labi3_structure(), 'triclinic': triclinic_structure()}
@@ -381,15 +382,6 @@ def structure_utils(ctx):
     ctx.call('angs_to_bohr', angs_to_bohr, 1.0)
     ctx.rec('to_str', {repr(v): to_str(v) for v in ['scf', 1e-10, 0.7, 2.0, True, False, 4, None]})
 
-    pd_ = pseudo_dict()
-    for name in ('nb', 'mgb2', 'labi3', 'ti_omega'):
-        ctx.call(f'{name}.get_pseudos', get_pseudos, structs[name], pd_)
-    # B (43/325 Ry) + Nb (47/266 Ry): the largest ecutrho belongs to the alphabetically first element
-    nbb2 = Structure(Lattice.hexagonal(3.11, 3.27), ['Nb', 'B', 'B'],
-                     [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
-    ctx.call('nbb2.get_pseudos', get_pseudos, nbb2, pd_)
-    valence = {'Mg': {'num_valence': 10}, 'B': {'num_valence': 3}}
-    ctx.call('mgb2.get_num_valence', get_num_valence, structs['mgb2'], valence)
 
 
 def qe_cell_summary(cell):
@@ -500,7 +492,7 @@ def util_energy(ctx):
 def nb_relax(ctx):
     from elphonpy.pw import relax_input_gen
     d = nb_dicts()
-    ctx.call('relax_input_gen', relax_input_gen, 'Nb', nb_structure(), pseudo_dict(), d['relax'],
+    ctx.call('relax_input_gen', relax_input_gen, 'Nb', nb_structure(), pseudos(), d['relax'],
              workdir='60_GPa/relax')
     ctx.rec('dict_after.relax', d['relax'])
 
@@ -511,14 +503,14 @@ def nb_phonons(ctx):
     from elphonpy.ph import matdyn, phonon_input_gen, q2r
     d = nb_dicts()
     s = nb_structure()
-    ctx.call('phonon_input_gen', phonon_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d['scf'],
-             param_dict_ph=d['ph'], multE=1.0, workdir='phonons')
+    ctx.call('phonon_input_gen', phonon_input_gen, 'Nb', s, pseudos(), param_dict_scf=d['scf'],
+             param_dict_ph=d['ph'], workdir='phonons')
     ctx.rec('dict_after.scf', d['scf'])
     ctx.rec('dict_after.ph', d['ph'])
     fc = ctx.call('q2r', q2r, 'Nb', [6, 6, 6], workdir='phonons')
     kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, symbol_kpoints_dict=copy.deepcopy(NB_PATH_TEX),
                      line_density=50, filpath='kpath.json')
-    ctx.call('matdyn', matdyn, 'Nb', structure=s, pseudo_dict=pseudo_dict(), fc_file_str=fc,
+    ctx.call('matdyn', matdyn, 'Nb', structure=s, fc_file_str=fc,
              kpath_dict=kpath, workdir='phonons')
 
 
@@ -529,19 +521,18 @@ def nb_bands(ctx):
     s = nb_structure()
     kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, copy.deepcopy(NB_PATH_TEX),
                      line_density=101, filpath='kpath.json')
-    ctx.call('bands_input_gen', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d['scf'],
+    ctx.call('bands_input_gen', bands_input_gen, 'Nb', s, pseudos(), param_dict_scf=d['scf'],
              param_dict_bands=d['bands'], kpath_dict=kpath, workdir='bands')
     ctx.rec('dict_after.scf', d['scf'])
     ctx.rec('dict_after.bands', d['bands'])
 
-    # ecutrho omitted: cutoff taken from the pseudo dict
+    # ecutrho omitted: an error (cutoffs always come from the dicts)
     d2 = nb_dicts()
     for key in ('scf', 'bands'):
         d2[key]['system'].pop('ecutrho')
-    ctx.call('bands_input_gen.auto_ecutrho', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d2['scf'],
+    ctx.call('bands_input_gen.no_ecutrho', bands_input_gen, 'Nb', s, pseudos(), param_dict_scf=d2['scf'],
              param_dict_bands=d2['bands'], kpath_dict=kpath,
              workdir='bands_auto_ecutrho')
-    ctx.rec('dict_after.auto_ecutrho.scf', d2['scf'])
 
 
 @case
@@ -555,7 +546,7 @@ def nb_epw(ctx):
         d = nb_dicts(fermi_e)
         kpath = ctx.call(f'{workdir}.get_custom_kpath', get_custom_kpath, s, copy.deepcopy(path),
                          line_density=101, filpath=f'{workdir}_kpath.json')
-        ctx.call(f'{workdir}.epw_input_gen', epw_input_gen, 'Nb', s, pseudo_dict(), d['scf'], d['nscf'],
+        ctx.call(f'{workdir}.epw_input_gen', epw_input_gen, 'Nb', s, pseudos(), d['scf'], d['nscf'],
                  d['epw'], kpath, wannier_plot=True, workdir=workdir, coarse_only=coarse)
         for key in ('scf', 'nscf', 'epw'):
             ctx.rec(f'{workdir}.dict_after.{key}', d[key])
@@ -568,7 +559,7 @@ def ti_omega_inputs(ctx):
     from elphonpy.proj import proj_input_gen
     from elphonpy.pw import nscf_input_gen, relax_input_gen, scf_input_gen
     s = ti_omega_structure()
-    pd_ = pseudo_dict()
+    pd_ = pseudos()
 
     d = ti_dicts()
     ctx.call('relax_input_gen', relax_input_gen, 'Ti', s, pd_, d['relax'], workdir='100_GPa/relax')
@@ -582,7 +573,7 @@ def ti_omega_inputs(ctx):
 
     d = ti_dicts()
     ctx.call('phonon_input_gen', phonon_input_gen, 'Ti', s, pd_, param_dict_scf=d['scf'],
-             param_dict_ph=d['ph'], multE=1.0, workdir='phonons')
+             param_dict_ph=d['ph'], workdir='phonons')
 
     d = ti_dicts()
     kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, symbol_kpoints_dict=copy.deepcopy(HEX_PATH_TEX),
@@ -593,26 +584,28 @@ def ti_omega_inputs(ctx):
 
 @case
 def mgb2_auto_inputs(ctx):
-    """Two species, no ibrav, no cutoffs: automatic ibrav + cutoff selection paths."""
+    """Two species, no ibrav: automatic ibrav; missing cutoffs are an error."""
     from elphonpy.pw import nscf_input_gen, scf_input_gen
     s = mgb2_structure()
-    pd_ = pseudo_dict()
+    pd_ = pseudos()
 
     scf = minimal_dicts('MgB2', (12, 12, 10))
     scf['kpoint_shift'] = (1, 1, 1)
-    ctx.call('scf_input_gen.multE', scf_input_gen, 'MgB2', s, pd_, scf, multE=1.2, workdir='scf')
+    ctx.call('scf_input_gen.no_cutoffs', scf_input_gen, 'MgB2', s, pd_, scf, workdir='scf_no_cutoffs')
+    scf['system'].update(ecutwfc=70.0, ecutrho=462.0)
+    ctx.call('scf_input_gen', scf_input_gen, 'MgB2', s, pd_, scf, workdir='scf')
     ctx.rec('dict_after.scf', scf)
 
-    nscf = minimal_dicts('MgB2', (4, 4, 3), nbnd=20)
+    nscf = minimal_dicts('MgB2', (4, 4, 3), nbnd=20, ecutwfc=70.0, ecutrho=462.0)
     nscf['control']['calculation'] = 'nscf'
     nscf['kpoint_shift'] = (1, 1, 1)
     ctx.call('nscf_input_gen.explicit', nscf_input_gen, 'MgB2', s, pd_, nscf, workdir='nscf')
     ctx.rec('dict_after.nscf', nscf)
 
-    # NbB2, cutoffs omitted: the generated ecutwfc/ecutrho depend on how get_pseudos picks cutoffs
+    # NbB2, only ecutwfc given: an error naming the pseudopotentials and their types
     nbb2 = Structure(Lattice.hexagonal(3.11, 3.27), ['Nb', 'B', 'B'],
                      [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
-    scf = minimal_dicts('NbB2', (12, 12, 12))
+    scf = minimal_dicts('NbB2', (12, 12, 12), ecutwfc=47)
     ctx.call('scf_input_gen.nbb2', scf_input_gen, 'NbB2', nbb2, pd_, scf, workdir='scf_nbb2')
     ctx.rec('dict_after.scf_nbb2', scf)
 
@@ -692,7 +685,7 @@ def basis_change_inputs(ctx):
     from elphonpy.bands import bands_input_gen, get_custom_kpath, get_simple_kpath
     from elphonpy.ph import phonon_input_gen, matdyn
     from elphonpy.epw import epw_input_gen
-    pd_ = pseudo_dict()
+    pd_ = pseudos()
 
     hex60 = Structure(Lattice.from_parameters(3.086, 3.086, 3.524, 90, 90, 60), ['Mg', 'B', 'B'],
                       [[0, 0, 0], [1 / 3, 1 / 3, 0.5], [2 / 3, 2 / 3, 0.5]])
@@ -734,8 +727,8 @@ def basis_change_inputs(ctx):
         ctx.call(f'{name}.phonons', phonon_input_gen, name, s, pd_, minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0),
                  ph, workdir=f'{name}/phonons')
         ctx.rec(f'{name}.ph.in', Path(f'{name}/phonons/{name}_ph.in').read_text())
-        ctx.call(f'{name}.matdyn.no_dict_no_fc', matdyn, name, s, kp, pd_, "'x.332.fc'", workdir=f'{name}/phonons')
-        ctx.call(f'{name}.matdyn.dict', matdyn, name, s, kp, pd_, "'x.332.fc'", workdir=f'{name}/phonons',
+        ctx.call(f'{name}.matdyn.no_dict_no_fc', matdyn, name, s, kp, "'x.332.fc'", workdir=f'{name}/phonons')
+        ctx.call(f'{name}.matdyn.dict', matdyn, name, s, kp, "'x.332.fc'", workdir=f'{name}/phonons',
                  param_dict_scf={'system': {}})
         qe = read_matdyn_q(f'{name}/phonons/matdyn.in')
         ctx.rec(f'{name}.matdyn.qpath_rotated', kpoints_match(kp['kpoints'], s, qe, cell.structure, cell))
@@ -743,7 +736,7 @@ def basis_change_inputs(ctx):
         with open(f'{name}/phonons/x.332.fc', 'w') as f:
             cd = [cell.celldm.get(f'celldm({i})', 0.0) for i in range(1, 7)]
             f.write(f'  2    {len(s)}  {cell.ibrav}' + ''.join(f'{v:11.7f}' for v in cd) + '\n')
-        ctx.call(f'{name}.matdyn.fc_header', matdyn, name, s, kp, pd_, "'x.332.fc'", workdir=f'{name}/phonons')
+        ctx.call(f'{name}.matdyn.fc_header', matdyn, name, s, kp, "'x.332.fc'", workdir=f'{name}/phonons')
         qe2 = read_matdyn_q(f'{name}/phonons/matdyn.in')
         ctx.rec(f'{name}.matdyn.fc_header_same', bool(np.allclose(qe, qe2)))
 
@@ -782,11 +775,79 @@ def basis_change_inputs(ctx):
     ctx.rec('nb_seekpath.ibrav0_in_structure_basis', bool(np.allclose(w0['k'], k_user, atol=1e-7)))
 
 
+def pseudo_summary(chosen):
+    return {el: {'filename': p.filename, 'folder': os.path.relpath(p.folder), 'z_valence': p.z_valence,
+                 'pseudo_type': p.pseudo_type, 'functional': p.functional, 'relativistic': p.relativistic}
+            for el, p in chosen.items()}
+
+
+@case
+def pseudo_location(ctx):
+    """Pseudopotentials given as a folder or a list of UPF files; pseudo_dir written relative to the workdir."""
+    import shutil
+    from elphonpy.pseudo import find_pseudos, get_num_valence, read_upf
+    from elphonpy.pw import scf_input_gen
+    # a project folder (as in the notebooks) and a library folder with several files per element
+    shutil.copytree(FIX / 'pseudo', 'project/pseudo')
+    os.makedirs('library')
+    for f in (FIX / 'pseudo_extra').iterdir():
+        shutil.copy(f, 'library')
+    shutil.copy(FIX / 'pseudo' / 'B.pbe-n-kjpaw_psl.1.0.0.UPF', 'library')
+    os.makedirs('mixed')
+    shutil.copy(FIX / 'pseudo_extra' / 'nb_lda_v1.uspp.F.UPF', 'mixed')
+    shutil.copy(FIX / 'pseudo' / 'B.pbe-n-kjpaw_psl.1.0.0.UPF', 'mixed')
+
+    mgb2, nb = mgb2_structure(), nb_structure()
+    nbb2 = Structure(Lattice.hexagonal(3.11, 3.27), ['Nb', 'B', 'B'],
+                     [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
+    for f in sorted(os.listdir('library')):
+        ctx.rec(f'read_upf.{f}', pseudo_summary({'x': read_upf(f'library/{f}')})['x'])
+    ctx.rec('find.folder', pseudo_summary(find_pseudos(mgb2, 'project/pseudo')))
+    ctx.rec('find.folder_trailing_slash', pseudo_summary(find_pseudos(mgb2, 'project/pseudo/')))
+    ctx.rec('find.list', pseudo_summary(find_pseudos(nbb2, ['library/nb_pbe_v1.uspp.F.UPF',
+                                                             'library/B.pbe-n-kjpaw_psl.1.0.0.UPF'])))
+    ctx.call('find.several_for_one_element', find_pseudos, nbb2, 'library')
+    ctx.call('find.element_missing', find_pseudos, mgb2, 'library')
+    ctx.call('find.mixed_functionals', find_pseudos, nbb2, 'mixed')
+    ctx.call('find.different_folders', find_pseudos, nbb2, ['library/Nb.upf', 'project/pseudo/B.pbe-n-kjpaw_psl.1.0.0.UPF'])
+    ctx.call('find.folder_missing', find_pseudos, nb, 'no_such_folder')
+    ctx.call('find.old_pseudo_dict', find_pseudos, nb, {'Nb': {'pseudo': 'Nb.upf', 'ecutwfc [Ry]': 47}})
+    ctx.call('get_num_valence.mgb2', get_num_valence, mgb2, 'project/pseudo')
+
+    def pseudo_lines(path):
+        text = Path(path).read_text()
+        return [l.strip() for l in text.splitlines() if 'pseudo_dir' in l] + \
+               [l.strip() for l in text.split('ATOMIC_SPECIES')[1].split('ATOMIC_POSITIONS')[0].splitlines() if l.strip()]
+
+    scf = minimal_dicts('MgB2', (6, 6, 6), ecutwfc=70.0, ecutrho=462.0)
+    for label, workdir in (('nested', 'project/30_GPa/scf'), ('beside', 'project/scf'), ('here', '.')):
+        ctx.call(f'scf.{label}', scf_input_gen, 'MgB2', mgb2, 'project/pseudo', copy.deepcopy(scf), workdir=workdir)
+        ctx.rec(f'scf.{label}.lines', pseudo_lines(f'{workdir}/MgB2_scf.in'))
+    # absolute workdir and pseudo folder: still written relative
+    ctx.call('scf.absolute', scf_input_gen, 'MgB2', mgb2, os.path.abspath('project/pseudo'), copy.deepcopy(scf),
+             workdir=os.path.abspath('project/abs/scf'))
+    ctx.rec('scf.absolute.lines', pseudo_lines('project/abs/scf/MgB2_scf.in'))
+    # an explicit pseudo_dir wins; a warning if the files are not there as seen from the workdir
+    for label, given in (('explicit_right', '../pseudo/'), ('explicit_wrong', '../../pseudo/')):
+        d = copy.deepcopy(scf)
+        d['control']['pseudo_dir'] = given
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            ctx.call(f'scf.{label}', scf_input_gen, 'MgB2', mgb2, 'project/pseudo', d, workdir=f'project/{label}')
+        ctx.rec(f'scf.{label}.warnings', [str(w.message) for w in caught])
+        ctx.rec(f'scf.{label}.lines', pseudo_lines(f'project/{label}/MgB2_scf.in'))
+    ctx.rec('dict_unchanged', scf)
+    for missing in ('ecutwfc', 'ecutrho'):
+        d = copy.deepcopy(scf)
+        d['system'].pop(missing)
+        ctx.call(f'scf.no_{missing}', scf_input_gen, 'MgB2', mgb2, 'project/pseudo', d, workdir='project/no_cut')
+
+
 @case
 def labi3_auto_inputs(ctx):
     from elphonpy.pw import scf_input_gen
-    scf = minimal_dicts('LaBi3', (10, 10, 10))
-    ctx.call('scf_input_gen', scf_input_gen, 'LaBi3', labi3_structure(), pseudo_dict(), scf, workdir='scf')
+    scf = minimal_dicts('LaBi3', (10, 10, 10), ecutwfc=75, ecutrho=537)
+    ctx.call('scf_input_gen', scf_input_gen, 'LaBi3', labi3_structure(), pseudos(), scf, workdir='scf')
     ctx.rec('dict_after.scf', scf)
 
 
@@ -795,7 +856,7 @@ def pwinput(ctx):
     from elphonpy.pw import PWInput, scf_input_gen
     s = ti_omega_structure()
     d = ti_dicts()
-    scf_input_gen('Ti', s, pseudo_dict(), d['scf'], workdir='scf')
+    scf_input_gen('Ti', s, pseudos(), d['scf'], workdir='scf')
     parsed = ctx.call('from_file', PWInput.from_file, 'scf/Ti_scf.in')
     if parsed is not None:
         ctx.rec('from_file.sections', parsed.sections)
