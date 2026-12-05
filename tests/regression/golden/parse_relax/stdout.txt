@@ -1,0 +1,30 @@
+Full Formula (Nb1)
+Reduced Formula: Nb
+abc   :   2.655473   2.655473   2.655473
+angles: 109.471221 109.471221 109.471221
+pbc   :       True       True       True
+Sites (1)
+  #  SP      a    b    c
+---  ----  ---  ---  ---
+  0  Nb      0    0    0
+Full Formula (Nb1)
+Reduced Formula: Nb
+abc   :   2.655473   2.655473   2.655473
+angles: 109.471221 109.471221 109.471221
+pbc   :       True       True       True
+Sites (1)
+  #  SP      a    b    c
+---  ----  ---  ---  ---
+  0  Nb      0    0    0
+Primitive structure not chosen. Please double check your celldm and ibrav if using this structure in your next calculation.
+Full Formula (Mg1 B2)
+Reduced Formula: MgB2
+abc   :   3.074830   3.074830   3.525386
+angles:  90.000000  90.000000 120.000000
+pbc   :       True       True       True
+Sites (3)
+  #  SP           a          b     c
+---  ----  --------  ---------  ----
+  0  Mg    0         -0         -0
+  1  B     0.333333   0.666667   0.5
+  2  B     0.666667   0.333333   0.5

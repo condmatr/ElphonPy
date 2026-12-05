@@ -1,0 +1,6 @@
+&projwfc
+  prefix = 'ti'
+  outdir = './'
+  filpdos = 'ti-pdos.dat'
+
+/

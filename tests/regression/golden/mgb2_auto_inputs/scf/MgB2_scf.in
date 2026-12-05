@@ -1,0 +1,33 @@
+&CONTROL
+  calculation = 'scf',
+  prefix = 'mgb2',
+  pseudo_dir = './pseudo/',
+/
+&SYSTEM
+  celldm(1) = 5.831706779999999,
+  celldm(3) = 1.1419313026571614,
+  degauss = 0.02,
+  ecutrho = 462.0,
+  ecutwfc = 69.6,
+  ibrav = 4,
+  occupations = 'smearing',
+  smearing = 'mv',
+  nat = 3,
+  ntyp = 2,
+/
+&ELECTRONS
+  conv_thr = 1d-10,
+/
+&IONS
+/
+&CELL
+/
+ATOMIC_SPECIES
+  B  10.8110 B.pbe-n-kjpaw_psl.1.0.0.UPF
+  Mg  24.3050 Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+  Mg 0.000000000000 0.000000000000 0.000000000000
+  B 0.333333333333 0.666666666667 0.500000000000
+  B 0.666666666667 0.333333333333 0.500000000000
+K_POINTS automatic
+  12 12 10 1 1 1

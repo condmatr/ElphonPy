@@ -1,0 +1,14 @@
+{
+ "get_total_energy": {
+  "return": -124.52868544
+ },
+ "conv_thresh.converges": {
+  "return": [
+   80,
+   1.3599999192592803e-06
+  ]
+ },
+ "conv_thresh.never": {
+  "exception": "UnboundLocalError: cannot access local variable 'selected_param' where it is not associated with a value"
+ }
+}

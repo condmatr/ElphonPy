@@ -1,0 +1,861 @@
+#!/usr/bin/env python
+"""Regression check for elphonpy.
+
+Runs the package's public functions the way the notebooks call them, writes
+everything they produce into ``tests/regression/_out/<case>/`` and compares it
+against the stored known-good copy in ``tests/regression/golden/<case>/``.
+
+What is compared for each case:
+
+* every file a function writes (QE/EPW inputs, kpath.json, CIF, .dat, ...),
+  token by token, with numbers compared to a small relative tolerance;
+* ``results.json``: return values, the caller's parameter dicts *after* each
+  call (so in-place modification is pinned), exceptions raised by known-broken
+  calls, and a structural summary of every matplotlib figure (lines, limits,
+  labels, vertical-line positions);
+* ``stdout.txt``: everything the functions print;
+* PNG files: only that they exist (pixels are not compared).
+
+Usage (from anywhere)::
+
+    python tests/regression/check.py            # compare against golden
+    python tests/regression/check.py -k nb_     # only cases containing "nb_"
+    python tests/regression/check.py --update   # accept current output as golden
+
+Exit status is 0 when everything matches, 1 otherwise. Only run --update when
+every reported difference is an intended, approved change.
+"""
+import argparse
+import contextlib
+import copy
+import io
+import json
+import math
+import os
+import platform
+import re
+import shutil
+import sys
+import traceback
+import warnings
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+FIX = HERE / 'fixtures'
+GOLD = HERE / 'golden'
+OUT = HERE / '_out'
+
+import matplotlib  # noqa: E402
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+# Import elphonpy from *this* repository, never from another copy on sys.path.
+sys.path.insert(0, str(REPO))
+import elphonpy  # noqa: E402
+
+assert Path(elphonpy.__file__).resolve().parent == REPO / 'elphonpy', elphonpy.__file__
+
+from pymatgen.core import Lattice, Structure  # noqa: E402
+from pymatgen.symmetry.analyzer import SpacegroupAnalyzer  # noqa: E402
+
+REL_TOL = 1e-7
+ABS_TOL = 1e-10
+
+
+# --------------------------------------------------------------------------
+# Serialisation helpers
+# --------------------------------------------------------------------------
+
+def jsonable(obj):
+    """Convert results (numpy, pandas, pymatgen, ...) to plain JSON data."""
+    if isinstance(obj, (str, bool)) or obj is None:
+        return obj
+    if isinstance(obj, (int, np.integer)):
+        return int(obj)
+    if isinstance(obj, (float, np.floating)):
+        f = float(obj)
+        if math.isnan(f):
+            return 'nan'
+        if math.isinf(f):
+            return 'inf' if f > 0 else '-inf'
+        return f
+    if isinstance(obj, Structure):
+        return {
+            'formula': obj.composition.reduced_formula,
+            'lattice_matrix': jsonable(obj.lattice.matrix),
+            'abc': jsonable(obj.lattice.abc),
+            'angles': jsonable(obj.lattice.angles),
+            'species': [str(s.specie) for s in obj],
+            'frac_coords': jsonable(np.round(obj.frac_coords, 10)),
+        }
+    if isinstance(obj, pd.DataFrame):
+        num = obj.select_dtypes(include='number')
+        return {
+            'shape': list(obj.shape),
+            'columns': [str(c) for c in obj.columns],
+            'head': jsonable(obj.head(3).values),
+            'tail': jsonable(obj.tail(3).values),
+            'column_sums': jsonable(num.sum(skipna=True).values),
+            'n_nan': int(obj.isna().sum().sum()),
+        }
+    if isinstance(obj, pd.Series):
+        return jsonable(obj.values)
+    if isinstance(obj, np.ndarray):
+        return jsonable(obj.tolist())
+    if isinstance(obj, dict):
+        return {str(k): jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [jsonable(v) for v in obj]
+    if isinstance(obj, matplotlib.axes.Axes):
+        return '<Axes>'
+    return re.sub(r' at 0x[0-9a-fA-F]+', '', repr(obj))  # drop memory addresses
+
+
+def summarize_figures():
+    """Structural summary of all open figures, then close them."""
+    figs = []
+    for num in plt.get_fignums():
+        fig = plt.figure(num)
+        suptitle = fig._suptitle.get_text() if fig._suptitle is not None else None
+        fdict = {'size_inches': jsonable(fig.get_size_inches()), 'suptitle': suptitle, 'axes': []}
+        for ax in fig.axes:
+            lines = []
+            for ln in ax.lines:
+                x = np.asarray(ln.get_xdata(), dtype=float)
+                y = np.asarray(ln.get_ydata(), dtype=float)
+                lines.append({
+                    'n': int(len(y)),
+                    'x_range': jsonable([np.nanmin(x), np.nanmax(x)]) if len(x) else None,
+                    'y_min': jsonable(np.nanmin(y)) if len(y) else None,
+                    'y_max': jsonable(np.nanmax(y)) if len(y) else None,
+                    'y_sum': jsonable(np.nansum(y)),
+                    'label': ln.get_label(),
+                    'color': matplotlib.colors.to_hex(ln.get_color()),
+                    'linestyle': ln.get_linestyle(),
+                })
+            collections = []
+            for col in ax.collections:
+                entry = {'type': type(col).__name__}
+                if isinstance(col, matplotlib.collections.LineCollection):
+                    entry['segments'] = jsonable([np.round(s, 8) for s in col.get_segments()])
+                else:
+                    offs = col.get_offsets()
+                    entry['n_points'] = int(len(offs))
+                    entry['offset_sum'] = jsonable(np.asarray(offs, dtype=float).sum(axis=0)) if len(offs) else None
+                collections.append(entry)
+            legend = ax.get_legend()
+            fdict['axes'].append({
+                'title': ax.get_title(),
+                'xlabel': ax.get_xlabel(),
+                'ylabel': ax.get_ylabel(),
+                'xlim': jsonable(ax.get_xlim()),
+                'ylim': jsonable(ax.get_ylim()),
+                'xaxis_visible': ax.xaxis.get_visible(),
+                'texts': [[t.get_text(), *jsonable(np.round(t.get_position(), 8))] for t in ax.texts],
+                'lines': lines,
+                'collections': collections,
+                'legend': [t.get_text() for t in legend.get_texts()] if legend else None,
+            })
+        figs.append(fdict)
+    plt.close('all')
+    return figs
+
+
+# --------------------------------------------------------------------------
+# Case machinery
+# --------------------------------------------------------------------------
+
+CASES = []
+
+
+def case(fn):
+    CASES.append(fn)
+    return fn
+
+
+class Ctx:
+    def __init__(self, name, outdir):
+        self.name = name
+        self.dir = outdir
+        self.results = {}
+        self.fixture_copies = []
+
+    def fixture(self, src, dst=None):
+        """Copy a fixture into the case directory (removed again afterwards)."""
+        src_path = FIX / src
+        dst_path = self.dir / (dst if dst is not None else Path(src).name)
+        dst_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src_path, dst_path)
+        self.fixture_copies.append(dst_path)
+        return str(dst_path.relative_to(self.dir))
+
+    def rec(self, key, value):
+        assert key not in self.results, f'duplicate result key {key}'
+        self.results[key] = jsonable(value)
+
+    def call(self, key, fn, *args, figures=False, **kwargs):
+        """Call fn, record its return value (or exception) and figures under key."""
+        try:
+            value = fn(*args, **kwargs)
+            self.rec(key, {'return': value})
+        except Exception as exc:  # noqa: BLE001 - pinning known failures is the point
+            value = None
+            self.rec(key, {'exception': f'{type(exc).__name__}: {exc}'})
+        if figures:
+            self.results[key]['figures'] = summarize_figures()
+        else:
+            plt.close('all')
+        return value
+
+
+def pseudo_dict():
+    return json.loads((FIX / 'pseudo_dict.json').read_text())
+
+
+# --------------------------------------------------------------------------
+# Structures (built in code so no CIF parsing differences creep in)
+# --------------------------------------------------------------------------
+
+def nb_structure():
+    """Nb at 60 GPa: final cell of fixtures/nb/Nb_relax.out, as read_relax_output returns it."""
+    a = 1.533137863
+    lat = Lattice([[a, a, a], [a, -a, -a], [-a, a, -a]])
+    return SpacegroupAnalyzer(Structure(lat, ['Nb'], [[0, 0, 0]])).find_primitive()
+
+
+def ti_omega_structure():
+    """omega-Ti (P6/mmm, 3 atoms), as the Ti notebook prepares it."""
+    s = Structure(Lattice.hexagonal(4.60, 2.82), ['Ti'] * 3,
+                  [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
+    return SpacegroupAnalyzer(s).get_primitive_standard_structure()
+
+
+def mgb2_structure():
+    return Structure(Lattice.hexagonal(3.086, 3.524), ['Mg', 'B', 'B'],
+                     [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
+
+
+def labi3_structure():
+    """AuCu3-type cubic (Pm-3m) LaBi3 with an illustrative lattice constant."""
+    return Structure(Lattice.cubic(4.90), ['La', 'Bi', 'Bi', 'Bi'],
+                     [[0, 0, 0], [0, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 0.5, 0]])
+
+
+def triclinic_structure():
+    return Structure(Lattice.from_parameters(3.0, 4.0, 5.0, 70, 80, 95), ['Nb', 'Ti'],
+                     [[0, 0, 0], [0.4, 0.3, 0.6]])
+
+
+NB_PATH_TEX = {'path_symbols': ['$\\Gamma$', 'H', 'N', '$\\Gamma$', 'P', 'H'],
+               'path_kpoints': [[0.0, 0.0, 0.0], [0.5, -0.5, 0.5], [0.0, 0.0, 0.5],
+                                [0.0, 0.0, 0.0], [0.25, 0.25, 0.25], [0.5, -0.5, 0.5]]}
+NB_PATH_PLAIN = {'path_symbols': ['GAMMA', 'H', 'N', 'GAMMA', 'P', 'H'],
+                 'path_kpoints': copy.deepcopy(NB_PATH_TEX['path_kpoints'])}
+HEX_PATH_TEX = {'path_symbols': ['$\\Gamma$', 'M', 'K', '$\\Gamma$', 'A', 'L', 'H', 'A'],
+                'path_kpoints': [[0.0, 0.0, 0.0], [1 / 2, 0.0, 0.0], [1 / 3, 1 / 3, 0.0],
+                                 [0.0, 0.0, 0.0], [0.0, 0.0, 1 / 2], [1 / 2, 0.0, 1 / 2],
+                                 [1 / 3, 1 / 3, 1 / 2], [0.0, 0.0, 1 / 2]]}
+
+
+# --------------------------------------------------------------------------
+# Parameter dicts copied from the user's notebooks
+# --------------------------------------------------------------------------
+
+def nb_dicts(fermi_e=23.1588):
+    """From QE_stuff/Nb/Nb_Pressure_EPW.ipynb (no ibrav -> automatic detection)."""
+    prefix = 'Nb'
+    relax = {'control': {'calculation': 'vc-relax', 'etot_conv_thr': 1.0E-7, 'forc_conv_thr': 1.0E-5,
+                         'outdir': './out/', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                         'tprnfor': True, 'tstress': True, 'verbosity': 'low'},
+             'system': {'degauss': 0.006, 'ecutwfc': 90, 'ecutrho': 90 * 4, 'nosym': False,
+                        'occupations': 'smearing', 'smearing': 'gauss'},
+             'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 50, 'mixing_beta': 7.0E-01},
+             'ions': {'ion_dynamics': 'bfgs', 'trust_radius_min': 1.0E-6},
+             'cell': {'cell_dynamics': 'bfgs', 'press': 600, 'press_conv_thr': 0.1},
+             'kpoint_grid': [24, 24, 24]}
+    scf = {'control': {'calculation': 'scf', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                       'tprnfor': True, 'tstress': True, 'verbosity': 'low'},
+           'system': {'degauss': 0.006, 'ecutwfc': 90.0, 'ecutrho': 90 * 4, 'nosym': False,
+                      'occupations': 'smearing', 'smearing': 'gauss'},
+           'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 50, 'mixing_beta': 7.0E-01},
+           'kpoint_grid': [24, 24, 24]}
+    ph = {'inputph': {'reduce_io': True, 'fildvscf': 'dvscf', 'search_sym': True, 'ldisp': True,
+                      'tr2_ph': 1.0E-16, 'nq1': 6, 'nq2': 6, 'nq3': 6}}
+    bands = {'control': {'calculation': 'bands', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                         'verbosity': 'low'},
+             'system': {'degauss': 0.006, 'ecutrho': 90 * 4, 'ecutwfc': 90.0, 'nosym': False,
+                        'occupations': 'smearing', 'smearing': 'gauss', 'nbnd': 14},
+             'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 40, 'mixing_beta': 7.0E-01,
+                           'diagonalization': 'davidson'}}
+    nscf = {'control': {'calculation': 'nscf', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo',
+                        'outdir': './'},
+            'system': {'occupations': 'smearing', 'smearing': 'gauss', 'degauss': 0.005, 'nosym': False,
+                       'ecutwfc': 90, 'ecutrho': 90 * 4, 'nbnd': 16},
+            'electrons': {'mixing_beta': 0.7, 'electron_maxstep': 40, 'conv_thr': 1e-10},
+            'kpoint_grid': [6, 6, 6]}
+    epw = {'inputepw': {'outdir': './', 'prefix': prefix.lower(), 'elph': False, 'epbwrite': False,
+                        'epbread': False, 'epwwrite': True, 'epwread': False, 'nbndsub': 12,
+                        'wannierize': True, 'num_iter': 8000, 'proj(1)': 'Nb:s;d',
+                        'dis_froz_min': fermi_e - 6, 'dis_froz_max': fermi_e + 3, 'iverbosity': 0,
+                        'elecselfen': True, 'phonselfen': True, 'fsthick': 2, 'temps': 0.075,
+                        'degaussw': 0.05, 'degaussq': 0.05, 'a2f': True,
+                        'dvscf_dir': '../phonons/save'},
+           'wannier_data': {'use_ws_distance': True, 'dis_num_iter': 200, 'conv_tol': 1e-4,
+                            'conv_window': 5},
+           'kq_grids': {'k_coarse': [6, 6, 6], 'q_coarse': [6, 6, 6],
+                        'k_fine': [48, 48, 48], 'q_fine': [24, 24, 24]}}
+    return dict(relax=relax, scf=scf, ph=ph, bands=bands, nscf=nscf, epw=epw)
+
+
+def ti_dicts():
+    """From calculations/QE/Ti/omega/omega_Pressure_EPW.ipynb (ibrav 0, explicit cutoffs)."""
+    prefix = 'Ti'
+    system = {'degauss': 0.015, 'ecutwfc': 100.0, 'ecutrho': 100 * 4, 'nosym': False, 'ibrav': 0,
+              'occupations': 'smearing', 'smearing': 'mv', 'input_dft': 'pbesol'}
+    relax = {'control': {'calculation': 'vc-relax', 'etot_conv_thr': 1.0E-7, 'forc_conv_thr': 1.0E-5,
+                         'outdir': './', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                         'tprnfor': True, 'tstress': True, 'verbosity': 'low'},
+             'system': dict(system, degauss=0.010),
+             'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 50, 'mixing_beta': 7.0E-01},
+             'ions': {'ion_dynamics': 'bfgs', 'trust_radius_min': 1.0E-6},
+             'cell': {'cell_dynamics': 'bfgs', 'press': 100 * 10, 'press_conv_thr': 0.1},
+             'kpoint_grid': [24, 24, 32]}
+    scf = {'control': {'calculation': 'scf', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                       'tprnfor': True, 'tstress': True, 'verbosity': 'low'},
+           'system': dict(system),
+           'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 40, 'mixing_beta': 7.0E-01,
+                         'diagonalization': 'davidson'},
+           'kpoint_grid': [16, 16, 24]}
+    ph = {'inputph': {'reduce_io': True, 'fildvscf': 'dvscf', 'search_sym': True, 'ldisp': True,
+                      'tr2_ph': 1.0E-16, 'nmix_ph': 16, 'nq1': 4, 'nq2': 4, 'nq3': 6}}
+    bands = {'control': {'calculation': 'bands', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                         'verbosity': 'low'},
+             'system': dict(system, nbnd=30),
+             'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 40, 'mixing_beta': 7.0E-01,
+                           'diagonalization': 'davidson'}}
+    nscf_auto = {'control': {'calculation': 'nscf', 'prefix': prefix.lower(), 'pseudo_dir': '../../pseudo/',
+                             'tprnfor': True, 'tstress': True, 'verbosity': 'low'},
+                 'system': dict(system, occupations='tetrahedra', nbnd=40),
+                 'electrons': {'conv_thr': 1.0E-10, 'electron_maxstep': 40, 'mixing_beta': 7.0E-01,
+                               'diagonalization': 'davidson'},
+                 'kpoint_grid': [32, 32, 48],
+                 'kpoint_mode': 'automatic'}
+    proj = {'prefix': prefix.lower(), 'outdir': './', 'filpdos': f'{prefix.lower()}-pdos.dat'}
+    return dict(relax=relax, scf=scf, ph=ph, bands=bands, nscf_auto=nscf_auto, proj=proj)
+
+
+def minimal_dicts(prefix, kgrid, **system):
+    scf = {'control': {'calculation': 'scf', 'prefix': prefix.lower(), 'pseudo_dir': './pseudo/'},
+           'system': {'occupations': 'smearing', 'smearing': 'mv', 'degauss': 0.02, **system},
+           'electrons': {'conv_thr': 1e-10},
+           'kpoint_grid': list(kgrid)}
+    return scf
+
+
+# --------------------------------------------------------------------------
+# Cases: structure utilities
+# --------------------------------------------------------------------------
+
+@case
+def structure_utils(ctx):
+    from elphonpy.pw import (angs_to_bohr, automatic_kppa, get_cell_params, get_ibrav_celldm,
+                             kpt_res_grid, to_str)
+    from elphonpy.pseudo import get_num_valence, get_pseudos
+
+    structs = {'nb': nb_structure(), 'ti_omega': ti_omega_structure(), 'mgb2': mgb2_structure(),
+               'labi3': labi3_structure(), 'triclinic': triclinic_structure()}
+    for name, s in structs.items():
+        ctx.rec(f'{name}.structure', s)
+        ctx.call(f'{name}.get_ibrav_celldm', get_ibrav_celldm, s)
+        ctx.call(f'{name}.get_ibrav_celldm.no_primitive', get_ibrav_celldm, s, get_primitive=False)
+        ctx.call(f'{name}.get_cell_params', get_cell_params, s)
+        for res in (0.07, 0.2, 0.3):
+            ctx.call(f'{name}.kpt_res_grid.{res}', kpt_res_grid, s, res)
+        for kppa in (1000, 8000):
+            ctx.call(f'{name}.automatic_kppa.{kppa}', automatic_kppa, s, kppa)
+    ctx.call('kpt_res_grid.zero', kpt_res_grid, structs['nb'], 0)
+    ctx.call('angs_to_bohr', angs_to_bohr, 1.0)
+    ctx.rec('to_str', {repr(v): to_str(v) for v in ['scf', 1e-10, 0.7, 2.0, True, False, 4, None]})
+
+    pd_ = pseudo_dict()
+    for name in ('nb', 'mgb2', 'labi3', 'ti_omega'):
+        ctx.call(f'{name}.get_pseudos', get_pseudos, structs[name], pd_, copy_pseudo=False)
+    # B (43/325 Ry) + Nb (47/266 Ry): the largest ecutrho belongs to the alphabetically first element
+    nbb2 = Structure(Lattice.hexagonal(3.11, 3.27), ['Nb', 'B', 'B'],
+                     [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
+    ctx.call('nbb2.get_pseudos', get_pseudos, nbb2, pd_, copy_pseudo=False)
+    valence = {'Mg': {'num_valence': 10}, 'B': {'num_valence': 3}}
+    ctx.call('mgb2.get_num_valence', get_num_valence, structs['mgb2'], valence)
+
+
+@case
+def util_energy(ctx):
+    from elphonpy.util import conv_thresh, get_total_energy
+    scf = ctx.fixture('nb/Nb_scf.out')
+    ctx.call('get_total_energy', get_total_energy, scf)
+    s = nb_structure()
+    params = [40, 50, 60, 70, 80]
+    ctx.call('conv_thresh.converges', conv_thresh, s, params,
+             [-100.0, -100.01, -100.0101, -100.010101, -100.0101011], thresh=1e-5)
+    ctx.call('conv_thresh.never', conv_thresh, s, params, [-100.0, -101.0, -102.0, -103.0, -104.0])
+
+
+# --------------------------------------------------------------------------
+# Cases: input generation
+# --------------------------------------------------------------------------
+
+@case
+def nb_relax(ctx):
+    from elphonpy.pw import relax_input_gen
+    d = nb_dicts()
+    ctx.call('relax_input_gen', relax_input_gen, 'Nb', nb_structure(), pseudo_dict(), d['relax'],
+             workdir='60_GPa/relax', copy_pseudo=False)
+    ctx.rec('dict_after.relax', d['relax'])
+
+
+@case
+def nb_phonons(ctx):
+    from elphonpy.bands import get_custom_kpath
+    from elphonpy.ph import matdyn, phonon_input_gen, q2r
+    d = nb_dicts()
+    s = nb_structure()
+    ctx.call('phonon_input_gen', phonon_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d['scf'],
+             param_dict_ph=d['ph'], multE=1.0, workdir='phonons', copy_pseudo=False)
+    ctx.rec('dict_after.scf', d['scf'])
+    ctx.rec('dict_after.ph', d['ph'])
+    fc = ctx.call('q2r', q2r, 'Nb', [6, 6, 6], workdir='phonons')
+    kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, symbol_kpoints_dict=copy.deepcopy(NB_PATH_TEX),
+                     line_density=50, filpath='kpath.json')
+    ctx.call('matdyn', matdyn, 'Nb', structure=s, pseudo_dict=pseudo_dict(), fc_file_str=fc,
+             kpath_dict=kpath, workdir='phonons')
+
+
+@case
+def nb_bands(ctx):
+    from elphonpy.bands import bands_input_gen, get_custom_kpath
+    d = nb_dicts()
+    s = nb_structure()
+    kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, copy.deepcopy(NB_PATH_TEX),
+                     line_density=101, filpath='kpath.json')
+    ctx.call('bands_input_gen', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d['scf'],
+             param_dict_bands=d['bands'], kpath_dict=kpath, copy_pseudo=False, workdir='bands')
+    ctx.rec('dict_after.scf', d['scf'])
+    ctx.rec('dict_after.bands', d['bands'])
+
+    # rhoe with ecutrho omitted (exercises the rhoe branch)
+    d2 = nb_dicts()
+    for key in ('scf', 'bands'):
+        d2[key]['system'].pop('ecutrho')
+    ctx.call('bands_input_gen.rhoe', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d2['scf'],
+             param_dict_bands=d2['bands'], kpath_dict=kpath, rhoe=4, copy_pseudo=False,
+             workdir='bands_rhoe')
+    ctx.rec('dict_after.rhoe.scf', d2['scf'])
+
+
+@case
+def nb_epw(ctx):
+    from elphonpy.bands import get_custom_kpath, get_fermi_e
+    from elphonpy.epw import epw_input_gen
+    scf_out = ctx.fixture('nb/Nb_scf.out')
+    fermi_e = ctx.call('get_fermi_e', get_fermi_e, scf_out)
+    s = nb_structure()
+    for workdir, path, coarse in (('epw', NB_PATH_TEX, False), ('epw_coarse', NB_PATH_PLAIN, True)):
+        d = nb_dicts(fermi_e)
+        kpath = ctx.call(f'{workdir}.get_custom_kpath', get_custom_kpath, s, copy.deepcopy(path),
+                         line_density=101, filpath=f'{workdir}_kpath.json')
+        ctx.call(f'{workdir}.epw_input_gen', epw_input_gen, 'Nb', s, pseudo_dict(), d['scf'], d['nscf'],
+                 d['epw'], kpath, wannier_plot=True, workdir=workdir, coarse_only=coarse)
+        for key in ('scf', 'nscf', 'epw'):
+            ctx.rec(f'{workdir}.dict_after.{key}', d[key])
+
+
+@case
+def ti_omega_inputs(ctx):
+    from elphonpy.bands import bands_input_gen, get_custom_kpath
+    from elphonpy.ph import phonon_input_gen
+    from elphonpy.proj import proj_input_gen
+    from elphonpy.pw import nscf_input_gen, relax_input_gen, scf_input_gen
+    s = ti_omega_structure()
+    pd_ = pseudo_dict()
+
+    d = ti_dicts()
+    ctx.call('relax_input_gen', relax_input_gen, 'Ti', s, pd_, d['relax'], workdir='100_GPa/relax')
+    ctx.call('scf_input_gen', scf_input_gen, 'Ti', s, pd_, d['scf'], workdir='scf')
+    ctx.call('nscf_input_gen.automatic', nscf_input_gen, 'Ti', s, pd_, d['nscf_auto'], workdir='nscf_auto')
+    for key in ('relax', 'scf', 'nscf_auto'):
+        ctx.rec(f'dict_after.{key}', d[key])
+
+    d = ti_dicts()
+    ctx.call('proj_input_gen', proj_input_gen, 'Ti', s, pd_, d['scf'], d['nscf_auto'], d['proj'], workdir='pdos')
+
+    d = ti_dicts()
+    ctx.call('phonon_input_gen', phonon_input_gen, 'Ti', s, pd_, param_dict_scf=d['scf'],
+             param_dict_ph=d['ph'], multE=1.0, workdir='phonons')
+
+    d = ti_dicts()
+    kpath = ctx.call('get_custom_kpath', get_custom_kpath, s, symbol_kpoints_dict=copy.deepcopy(HEX_PATH_TEX),
+                     line_density=101, filpath='kpath.json')
+    ctx.call('bands_input_gen', bands_input_gen, 'Ti', s, pd_, param_dict_scf=d['scf'],
+             param_dict_bands=d['bands'], kpath_dict=kpath, workdir='bands')
+
+
+@case
+def mgb2_auto_inputs(ctx):
+    """Two species, no ibrav, no cutoffs: automatic ibrav + cutoff selection paths."""
+    from elphonpy.pw import nscf_input_gen, scf_input_gen
+    s = mgb2_structure()
+    pd_ = pseudo_dict()
+
+    scf = minimal_dicts('MgB2', (12, 12, 10))
+    scf['kpoint_shift'] = (1, 1, 1)
+    ctx.call('scf_input_gen.multE', scf_input_gen, 'MgB2', s, pd_, scf, multE=1.2, workdir='scf')
+    ctx.rec('dict_after.scf', scf)
+
+    scf = minimal_dicts('MgB2', (12, 12, 10))
+    ctx.call('scf_input_gen.rhoe', scf_input_gen, 'MgB2', s, pd_, scf, rhoe=8, workdir='scf_rhoe')
+    ctx.rec('dict_after.scf_rhoe', scf)
+
+    nscf = minimal_dicts('MgB2', (4, 4, 3), nbnd=20)
+    nscf['control']['calculation'] = 'nscf'
+    nscf['kpoint_shift'] = (1, 1, 1)
+    ctx.call('nscf_input_gen.explicit', nscf_input_gen, 'MgB2', s, pd_, nscf, workdir='nscf')
+    ctx.rec('dict_after.nscf', nscf)
+
+
+@case
+def labi3_auto_inputs(ctx):
+    from elphonpy.pw import scf_input_gen
+    scf = minimal_dicts('LaBi3', (10, 10, 10))
+    ctx.call('scf_input_gen', scf_input_gen, 'LaBi3', labi3_structure(), pseudo_dict(), scf, workdir='scf')
+    ctx.rec('dict_after.scf', scf)
+
+
+@case
+def pwinput(ctx):
+    from elphonpy.pw import PWInput, scf_input_gen
+    s = ti_omega_structure()
+    d = ti_dicts()
+    scf_input_gen('Ti', s, pseudo_dict(), d['scf'], workdir='scf')
+    parsed = ctx.call('from_file', PWInput.from_file, 'scf/Ti_scf.in')
+    if parsed is not None:
+        ctx.rec('from_file.sections', parsed.sections)
+        ctx.rec('from_file.str', str(parsed))
+    inp = PWInput(s, pseudo={'Ti': 'Ti.upf'}, control={'calculation': 'scf'}, system={'ecutwfc': 50})
+    ctx.call('str_without_ibrav', inp.__str__)
+    inp = PWInput(s, pseudo={'Ti': 'Ti.upf'}, control={'calculation': 'scf'},
+                  system={'ibrav': 0, 'starting_magnetization': [0.5, 0.2]},
+                  kpoints_mode='crystal_b', kpoints_grid=[[0, 0, 0], [0.5, 0, 0]])
+    ctx.call('str_crystal_b_and_list_param', inp.__str__)
+    ctx.call('as_dict_roundtrip', lambda: str(PWInput.from_dict(inp.as_dict())))
+
+
+# --------------------------------------------------------------------------
+# Cases: k-paths
+# --------------------------------------------------------------------------
+
+@case
+def kpaths(ctx):
+    from elphonpy.bands import (distance_kpt_spacing, get_custom_kpath, get_simple_kpath,
+                                join_last_to_first_latex, latexify)
+    from elphonpy.epw import epw_wdata
+    for name, s in (('nb', nb_structure()), ('mgb2', mgb2_structure()), ('ti_omega', ti_omega_structure())):
+        ctx.call(f'{name}.get_simple_kpath', get_simple_kpath, s, line_density=30,
+                 filpath=f'{name}_simple_kpath.json')
+    ctx.call('nb.get_custom_kpath.tex', get_custom_kpath, nb_structure(), copy.deepcopy(NB_PATH_TEX),
+             line_density=20, filpath='nb_custom_tex.json')
+    ctx.call('nb.get_custom_kpath.plain', get_custom_kpath, nb_structure(), copy.deepcopy(NB_PATH_PLAIN),
+             line_density=20, filpath='nb_custom_plain.json')
+    ctx.call('distance_kpt_spacing', distance_kpt_spacing,
+             [[0, 0, 0], [0.5, 0, 0], 'break', [0, 0, 0.5], [0.5, 0.5, 0.5]], 10)
+    ctx.rec('latexify', {s: latexify(s) for s in ['GAMMA', 'X', 'K_1', 'H_2', '$\\Gamma$']})
+    ctx.call('join_last_to_first_latex', join_last_to_first_latex,
+             [['GAMMA', 'X', 'U'], ['K', 'GAMMA', 'L'], ['W_2', 'X']])
+
+    simple = json.loads(Path('nb_simple_kpath.json').read_text())
+    custom = get_custom_kpath(nb_structure(), copy.deepcopy(NB_PATH_TEX), line_density=20, filpath='tmp.json')
+    os.remove('tmp.json')
+    epw_param = {'wannier_data': {'use_ws_distance': True, 'dis_num_iter': 200, 'conv_tol': 1e-4}}
+    ctx.call('epw_wdata.custom.plot', epw_wdata, epw_param, True, custom)
+    ctx.call('epw_wdata.custom.noplot', epw_wdata, epw_param, False, custom)
+    ctx.call('epw_wdata.simple.plot', epw_wdata, epw_param, True, simple)
+
+
+# --------------------------------------------------------------------------
+# Cases: output parsing and plotting
+# --------------------------------------------------------------------------
+
+@case
+def parse_relax(ctx):
+    from elphonpy.pw import read_relax_output
+    ctx.fixture('nb/Nb_relax.out', 'relax/Nb_relax.out')
+    ctx.call('nb', read_relax_output, 'Nb', workdir='relax', out_filename='Nb_60_GPa', cif_dir='.')
+    ctx.call('nb.no_primitive', read_relax_output, 'Nb', workdir='relax', out_filename='Nb_conv',
+             cif_dir='.', get_primitive=False)
+    ctx.fixture('mgb2/MgB2_relax.out', 'mgb2_relax/MgB2_relax.out')
+    ctx.call('mgb2_alat', read_relax_output, 'MgB2', workdir='mgb2_relax')
+    ctx.call('missing_file', read_relax_output, 'Nope', workdir='relax')
+
+
+@case
+def parse_bands(ctx):
+    from elphonpy.bands import get_custom_kpath, get_fermi_e, parse_filband, plot_bands, wannier_windows_info
+    from elphonpy.epw import plot_wannier_dft_bands
+    scf = ctx.fixture('nb/Nb_scf.out', 'bands/Nb_scf.out')
+    band = ctx.fixture('nb/Nb_band.dat', 'bands/Nb_band.dat')
+    ctx.fixture('nb/nb_wann_band.dat', 'epw/nb_band.dat')
+    fermi_e = ctx.call('get_fermi_e', get_fermi_e, scf)
+    ctx.call('parse_filband', parse_filband, band, npl=10, save=True, save_dir='bands')
+    kpath = get_custom_kpath(nb_structure(), copy.deepcopy(NB_PATH_TEX), line_density=101,
+                             filpath='kpath.json')
+    ctx.rec('kpath_npoints', len(kpath['kpoints']))
+
+    ctx.call('plot_bands.own_fig', plot_bands, 'Nb', band, fermi_e, kpath, y_min=-2, y_max=2,
+             savefig=True, save_dir='bands', figures=True)
+    ctx.call('plot_bands.default_limits', plot_bands, 'Nb', band, fermi_e, kpath, savefig=False,
+             save_dir='bands', figures=True)
+    fig, ax = plt.subplots()
+    ctx.call('plot_bands.given_axis', plot_bands, 'Nb', band, fermi_e, kpath, axis=ax, y_min=-2, y_max=2,
+             savefig=False, save_dir='bands', hsym_height=-0.06, color='r', linestyle='--', figures=True)
+
+    bands_df = parse_filband(band, save=False)[0]
+    ctx.call('wannier_windows_info', wannier_windows_info, bands_df, fermi_e, save_dir='bands')
+
+    ctx.call('plot_wannier_dft_bands', plot_wannier_dft_bands, 'nb', kpath, fermi_e=fermi_e, reduce_wann=1,
+             bands_dir='bands', wann_dir='epw', y_min=-1, y_max=1, s=0.1, figures=True)
+    ctx.call('plot_wannier_dft_bands.default_limits', plot_wannier_dft_bands, 'nb', kpath, fermi_e=fermi_e,
+             bands_dir='bands', wann_dir='epw', savefig=False, figures=True)
+
+
+@case
+def parse_phonons(ctx):
+    from elphonpy.bands import get_custom_kpath
+    from elphonpy.ph import plot_phonons
+    ctx.fixture('nb/nb.freq.gp', 'phonons/nb.freq.gp')
+    # line_density=101 reproduces the 853-point path the fixture freq.gp was computed on
+    kpath = get_custom_kpath(nb_structure(), copy.deepcopy(NB_PATH_TEX), line_density=101,
+                             filpath='kpath.json')
+    ctx.rec('kpath_npoints', len(kpath['kpoints']))
+    ctx.call('plot_phonons.own_fig', plot_phonons, 'Nb', kpath, workdir='phonons', figures=True)
+    fig, ax = plt.subplots()
+    ctx.call('plot_phonons.given_axis', plot_phonons, prefix='Nb', kpath_dict=kpath, workdir='phonons',
+             axis=ax, hsym_height=-0.06, color='k', label='60 GPa', figures=True)
+
+
+@case
+def parse_epw_a2f(ctx):
+    from elphonpy.epw import (allen_dynes, get_degaussw_degaussq, plot_a2f_file, plot_epw_convergence,
+                              read_a2f)
+    f1 = ctx.fixture('nb/nb.a2f.01.0.075', 'a2f/nb.a2f.01.0.075')
+    f2 = ctx.fixture('nb/nb.a2f.02.0.075', 'a2f/nb.a2f.02.0.075')
+    df = ctx.call('read_a2f', read_a2f, f1)
+    if df is not None:
+        ctx.call('allen_dynes.mu_0.13', allen_dynes, df['energy'], df['phsmear_0.3'], mu=0.13)
+        ctx.call('allen_dynes.mu_scan', allen_dynes, df['energy'], df['phsmear_0.3'])
+    dw, dq = ctx.call('get_degaussw_degaussq', get_degaussw_degaussq, [f1, f2])
+    ctx.call('plot_a2f_file', plot_a2f_file, 'nb', f2, dw[1], dq, savefig=True, savedir='a2f', figures=True)
+    ctx.call('plot_epw_convergence', plot_epw_convergence, 'nb', 'a2f', figures=True)
+    ctx.call('plot_epw_convergence.no_a2f', plot_epw_convergence, 'nb', 'a2f', plot_a2f=False,
+             savefig=False, figures=True)
+
+
+@case
+def parse_pdos(ctx):
+    from elphonpy.proj import parse_projected_dos, plot_projected_dos
+    for f in sorted((FIX / 'nb').glob('nb_pdos.dat.pdos_atm*')):
+        ctx.fixture(f'nb/{f.name}', f'nb_pdos/{f.name}')
+    for f in sorted((FIX / 'soc_pdos').glob('syn.pdos.pdos_atm*')):
+        ctx.fixture(f'soc_pdos/{f.name}', f'soc_pdos/{f.name}')
+    nb = ctx.call('nb.parse', parse_projected_dos, 'nb_pdos')
+    soc = ctx.call('soc.parse', parse_projected_dos, 'soc_pdos')
+    ctx.call('nb.plot', plot_projected_dos, nb, 23.1588, x_min=-5, x_max=5, figures=True)
+    ctx.call('nb.plot.no_limits', plot_projected_dos, nb, 23.1588, figures=True)
+    ctx.call('soc.plot.combined', plot_projected_dos, soc, 0.0, x_min=-8, x_max=8, figures=True)
+    ctx.call('soc.plot.both', plot_projected_dos, soc, 0.0, x_min=-8, x_max=8, spin='both', figures=True)
+    ctx.call('soc.plot.bad_spin', plot_projected_dos, soc, 0.0, spin='up')
+
+
+# --------------------------------------------------------------------------
+# Runner / comparison
+# --------------------------------------------------------------------------
+
+def run_case(fn):
+    outdir = OUT / fn.__name__
+    outdir.mkdir(parents=True)
+    ctx = Ctx(fn.__name__, outdir)
+    buf = io.StringIO()
+    cwd = os.getcwd()
+    os.chdir(outdir)
+    try:
+        with contextlib.redirect_stdout(buf), warnings.catch_warnings():
+            warnings.simplefilter('ignore')
+            try:
+                fn(ctx)
+            except Exception:  # noqa: BLE001
+                ctx.results['__case_crashed__'] = traceback.format_exc().splitlines()[-1]
+    finally:
+        os.chdir(cwd)
+        plt.close('all')
+        warnings.resetwarnings()
+    for p in ctx.fixture_copies:
+        if p.exists():
+            p.unlink()
+    (outdir / 'results.json').write_text(json.dumps(ctx.results, indent=1, sort_keys=False) + '\n')
+    (outdir / 'stdout.txt').write_text(buf.getvalue())
+
+
+def environment():
+    import importlib.metadata as md
+    env = {'python': platform.python_version()}
+    for pkg in ('numpy', 'pandas', 'matplotlib', 'scipy', 'pymatgen', 'spglib', 'seekpath', 'monty'):
+        try:
+            env[pkg] = md.version(pkg)
+        except md.PackageNotFoundError:
+            env[pkg] = None
+    return env
+
+
+def _num(tok):
+    try:
+        return float(tok.replace('d', 'e').replace('D', 'E')) if tok[:1] in '+-.0123456789' else None
+    except ValueError:
+        return None
+
+
+def close(a, b):
+    return math.isclose(a, b, rel_tol=REL_TOL, abs_tol=ABS_TOL)
+
+
+def compare_json(a, b, path=''):
+    """Return list of difference descriptions between two JSON values."""
+    if isinstance(a, bool) or isinstance(b, bool) or a is None or b is None:
+        return [] if a == b else [f'{path}: {a!r} != {b!r}']
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return [] if close(a, b) else [f'{path}: {a!r} != {b!r}']
+    if isinstance(a, dict) and isinstance(b, dict):
+        diffs = []
+        for k in a.keys() | b.keys():
+            if k not in a:
+                diffs.append(f'{path}/{k}: missing in golden')
+            elif k not in b:
+                diffs.append(f'{path}/{k}: missing in current output')
+            else:
+                diffs += compare_json(a[k], b[k], f'{path}/{k}')
+        return diffs
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return [f'{path}: length {len(a)} != {len(b)}']
+        diffs = []
+        for i, (x, y) in enumerate(zip(a, b)):
+            diffs += compare_json(x, y, f'{path}[{i}]')
+        return diffs
+    return [] if a == b else [f'{path}: {a!r} != {b!r}']
+
+
+def compare_text(a, b):
+    la, lb = a.splitlines(), b.splitlines()
+    diffs = []
+    if len(la) != len(lb):
+        diffs.append(f'line count {len(la)} != {len(lb)}')
+    for i, (x, y) in enumerate(zip(la, lb)):
+        if x == y:
+            continue
+        tx, ty = x.split(), y.split()
+        same = len(tx) == len(ty)
+        if same:
+            for p, q in zip(tx, ty):
+                if p == q:
+                    continue
+                np_, nq = _num(p.strip(",'")), _num(q.strip(",'"))
+                if np_ is None or nq is None or not close(np_, nq):
+                    same = False
+                    break
+        if not same:
+            diffs.append(f'line {i + 1}:\n      golden : {x}\n      current: {y}')
+    return diffs
+
+
+def compare_case(name):
+    gdir, odir = GOLD / name, OUT / name
+    if not gdir.exists():
+        return [f'no golden output (run with --update to create it)']
+    gfiles = {p.relative_to(gdir) for p in gdir.rglob('*') if p.is_file()}
+    ofiles = {p.relative_to(odir) for p in odir.rglob('*') if p.is_file()}
+    diffs = [f'{f}: file no longer produced' for f in sorted(gfiles - ofiles)]
+    diffs += [f'{f}: new file produced' for f in sorted(ofiles - gfiles)]
+    for f in sorted(gfiles & ofiles):
+        if f.suffix == '.png':
+            continue
+        g, o = (gdir / f).read_text(), (odir / f).read_text()
+        if g == o:
+            continue
+        if f.suffix == '.json':
+            try:
+                d = compare_json(json.loads(g), json.loads(o))
+            except json.JSONDecodeError:
+                d = compare_text(g, o)
+        else:
+            d = compare_text(g, o)
+        diffs += [f'{f}: {x}' for x in d]
+    return diffs
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--update', action='store_true', help='store current output as the new golden')
+    ap.add_argument('-k', default='', help='only run cases whose name contains this text')
+    ap.add_argument('--max-lines', type=int, default=12, help='differences to show per case')
+    args = ap.parse_args()
+
+    cases = [c for c in CASES if args.k in c.__name__]
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    for fn in cases:
+        run_case(fn)
+
+    env = environment()
+    if args.update:
+        GOLD.mkdir(exist_ok=True)
+        for fn in cases:
+            if (GOLD / fn.__name__).exists():
+                shutil.rmtree(GOLD / fn.__name__)
+            shutil.copytree(OUT / fn.__name__, GOLD / fn.__name__)
+            for png in (GOLD / fn.__name__).rglob('*.png'):
+                png.write_bytes(b'')  # only existence of figures is compared; keep golden small
+        (GOLD / '_environment.json').write_text(json.dumps(env, indent=1) + '\n')
+        print(f'golden updated for {len(cases)} case(s): ' + ', '.join(c.__name__ for c in cases))
+        return 0
+
+    genv_path = GOLD / '_environment.json'
+    if genv_path.exists():
+        genv = json.loads(genv_path.read_text())
+        changed = {k: (genv.get(k), v) for k, v in env.items() if genv.get(k) != v}
+        if changed:
+            print('NOTE: package versions differ from when golden was recorded '
+                  '(differences may come from the environment, not elphonpy):')
+            for k, (old, new) in changed.items():
+                print(f'  {k}: {old} -> {new}')
+
+    failed = 0
+    for fn in cases:
+        diffs = compare_case(fn.__name__)
+        if diffs:
+            failed += 1
+            print(f'DIFF  {fn.__name__}  ({len(diffs)} difference(s))')
+            for d in diffs[:args.max_lines]:
+                print('    ' + d)
+            if len(diffs) > args.max_lines:
+                print(f'    ... {len(diffs) - args.max_lines} more; compare {OUT / fn.__name__} '
+                      f'with {GOLD / fn.__name__}')
+        else:
+            print(f'ok    {fn.__name__}')
+    print(f'\n{len(cases) - failed}/{len(cases)} cases match golden')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

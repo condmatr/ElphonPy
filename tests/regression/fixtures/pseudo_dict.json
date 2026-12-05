@@ -1,0 +1,32 @@
+{
+    "B": {
+        "pseudo": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+        "ecutwfc [Ry]": "43",
+        "ecutrho [Ry]": "325"
+    },
+    "Bi": {
+        "pseudo": "Bi.pbe-dn-kjpaw_psl.1.0.0.UPF",
+        "ecutwfc [Ry]": "45",
+        "ecutrho [Ry]": "455"
+    },
+    "La": {
+        "pseudo": "La.pbe-spfn-kjpaw_psl.1.0.0.UPF",
+        "ecutwfc [Ry]": "75",
+        "ecutrho [Ry]": "537"
+    },
+    "Mg": {
+        "pseudo": "Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF",
+        "ecutwfc [Ry]": "58",
+        "ecutrho [Ry]": "385"
+    },
+    "Nb": {
+        "pseudo": "Nb.upf",
+        "ecutwfc [Ry]": "47",
+        "ecutrho [Ry]": "266"
+    },
+    "Ti": {
+        "pseudo": "Ti.upf",
+        "ecutwfc [Ry]": "52",
+        "ecutrho [Ry]": "575"
+    }
+}

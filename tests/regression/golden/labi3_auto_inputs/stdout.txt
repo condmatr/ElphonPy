@@ -1,0 +1,2 @@
+Trying ibrav identification: System =  cubic P
+SCF input file written to scf

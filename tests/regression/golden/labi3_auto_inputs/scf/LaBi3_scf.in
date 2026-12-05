@@ -1,0 +1,33 @@
+&CONTROL
+  calculation = 'scf',
+  prefix = 'labi3',
+  pseudo_dir = './pseudo/',
+/
+&SYSTEM
+  celldm(1) = 9.259677,
+  degauss = 0.02,
+  ecutrho = 537,
+  ecutwfc = 75,
+  ibrav = 1,
+  occupations = 'smearing',
+  smearing = 'mv',
+  nat = 4,
+  ntyp = 2,
+/
+&ELECTRONS
+  conv_thr = 1d-10,
+/
+&IONS
+/
+&CELL
+/
+ATOMIC_SPECIES
+  Bi  208.9804 Bi.pbe-dn-kjpaw_psl.1.0.0.UPF
+  La  138.9055 La.pbe-spfn-kjpaw_psl.1.0.0.UPF
+ATOMIC_POSITIONS crystal
+  La 0.000000000000 0.000000000000 0.000000000000
+  Bi 0.000000000000 0.500000000000 0.500000000000
+  Bi 0.500000000000 0.000000000000 0.500000000000
+  Bi 0.500000000000 0.500000000000 0.000000000000
+K_POINTS automatic
+  10 10 10 0 0 0

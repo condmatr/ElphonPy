@@ -1,0 +1,47 @@
+{
+ "relax_input_gen": {
+  "return": null
+ },
+ "dict_after.relax": {
+  "control": {
+   "calculation": "vc-relax",
+   "etot_conv_thr": 1e-07,
+   "forc_conv_thr": 1e-05,
+   "outdir": "./out/",
+   "prefix": "nb",
+   "pseudo_dir": "../../pseudo/",
+   "tprnfor": true,
+   "tstress": true,
+   "verbosity": "low"
+  },
+  "system": {
+   "degauss": 0.006,
+   "ecutwfc": 90,
+   "ecutrho": 360,
+   "nosym": false,
+   "occupations": "smearing",
+   "smearing": "gauss",
+   "ibrav": 3,
+   "celldm(1)": 5.79443322769398
+  },
+  "electrons": {
+   "conv_thr": 1e-10,
+   "electron_maxstep": 50,
+   "mixing_beta": 0.7
+  },
+  "ions": {
+   "ion_dynamics": "bfgs",
+   "trust_radius_min": 1e-06
+  },
+  "cell": {
+   "cell_dynamics": "bfgs",
+   "press": 600,
+   "press_conv_thr": 0.1
+  },
+  "kpoint_grid": [
+   24,
+   24,
+   24
+  ]
+ }
+}

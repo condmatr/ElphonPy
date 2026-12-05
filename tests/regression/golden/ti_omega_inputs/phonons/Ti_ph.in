@@ -1,0 +1,13 @@
+&inputph
+  reduce_io=.TRUE.,
+  fildvscf='dvscf',
+  search_sym=.TRUE.,
+  ldisp=.TRUE.,
+  tr2_ph=1d-16,
+  nmix_ph=16,
+  nq1=4,
+  nq2=4,
+  nq3=6,
+  prefix='ti',
+  fildyn='ti.dyn',
+ /

@@ -1,0 +1,12 @@
+&inputph
+  reduce_io=.TRUE.,
+  fildvscf='dvscf',
+  search_sym=.TRUE.,
+  ldisp=.TRUE.,
+  tr2_ph=1d-16,
+  nq1=6,
+  nq2=6,
+  nq3=6,
+  prefix='nb',
+  fildyn='nb.dyn',
+ /

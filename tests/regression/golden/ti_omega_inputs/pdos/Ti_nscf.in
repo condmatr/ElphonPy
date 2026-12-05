@@ -1,0 +1,43 @@
+&CONTROL
+  calculation = 'nscf',
+  prefix = 'ti',
+  pseudo_dir = '../../pseudo/',
+  tprnfor = .TRUE.,
+  tstress = .TRUE.,
+  verbosity = 'low',
+/
+&SYSTEM
+  degauss = 0.015,
+  ecutrho = 400,
+  ecutwfc = 100.0,
+  ibrav = 0,
+  input_dft = 'pbesol',
+  nbnd = 40,
+  nosym = .FALSE.,
+  occupations = 'tetrahedra',
+  smearing = 'mv',
+  nat = 3,
+  ntyp = 1,
+/
+&ELECTRONS
+  conv_thr = 1d-10,
+  diagonalization = 'davidson',
+  electron_maxstep = 40,
+  mixing_beta = 0.7,
+/
+&IONS
+/
+&CELL
+/
+ATOMIC_SPECIES
+  Ti  47.8670 Ti.upf
+ATOMIC_POSITIONS crystal
+  Ti 0.000000000000 0.000000000000 0.000000000000
+  Ti 0.333333333333 0.666666666667 0.500000000000
+  Ti 0.666666666667 0.333333333333 0.500000000000
+K_POINTS automatic
+  32 32 48 0 0 0
+CELL_PARAMETERS angstrom
+      2.3000000000     -3.9837168574      0.0000000000
+      2.3000000000      3.9837168574      0.0000000000
+      0.0000000000      0.0000000000      2.8200000000

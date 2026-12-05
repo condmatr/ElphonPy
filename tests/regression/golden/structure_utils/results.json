@@ -1,0 +1,606 @@
+{
+ "nb.structure": {
+  "formula": "Nb",
+  "lattice_matrix": [
+   [
+    -1.533137863,
+    -1.533137863,
+    -1.533137863
+   ],
+   [
+    -1.533137863,
+    1.533137863,
+    1.533137863
+   ],
+   [
+    1.533137863,
+    1.533137863,
+    -1.533137863
+   ]
+  ],
+  "abc": [
+   2.655472673723573,
+   2.655472673723573,
+   2.655472673723573
+  ],
+  "angles": [
+   109.47122063449069,
+   109.47122063449069,
+   109.47122063449069
+  ],
+  "species": [
+   "Nb"
+  ],
+  "frac_coords": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ]
+  ]
+ },
+ "nb.get_ibrav_celldm": {
+  "return": {
+   "ibrav": 3,
+   "celldm(1)": 5.79443322769398
+  }
+ },
+ "nb.get_ibrav_celldm.no_primitive": {
+  "return": {
+   "ibrav": 3,
+   "celldm(1)": 5.79443322769398
+  }
+ },
+ "nb.get_cell_params": {
+  "return": [
+   "CELL_PARAMETERS angstrom",
+   "     -1.5331378630     -1.5331378630     -1.5331378630",
+   "     -1.5331378630      1.5331378630      1.5331378630",
+   "      1.5331378630      1.5331378630     -1.5331378630"
+  ]
+ },
+ "nb.kpt_res_grid.0.07": {
+  "return": [
+   42,
+   42,
+   42
+  ]
+ },
+ "nb.kpt_res_grid.0.2": {
+  "return": [
+   15,
+   15,
+   15
+  ]
+ },
+ "nb.kpt_res_grid.0.3": {
+  "return": [
+   10,
+   10,
+   10
+  ]
+ },
+ "nb.automatic_kppa.1000": {
+  "return": [
+   10,
+   10,
+   10
+  ]
+ },
+ "nb.automatic_kppa.8000": {
+  "return": [
+   20,
+   20,
+   20
+  ]
+ },
+ "ti_omega.structure": {
+  "formula": "Ti",
+  "lattice_matrix": [
+   [
+    2.3,
+    -3.9837168574084174,
+    0.0
+   ],
+   [
+    2.3,
+    3.9837168574084174,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    2.82
+   ]
+  ],
+  "abc": [
+   4.6,
+   4.6,
+   2.82
+  ],
+  "angles": [
+   90.0,
+   90.0,
+   120.00000000000001
+  ],
+  "species": [
+   "Ti",
+   "Ti",
+   "Ti"
+  ],
+  "frac_coords": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.3333333333,
+    0.6666666667,
+    0.5
+   ],
+   [
+    0.6666666667,
+    0.3333333333,
+    0.5
+   ]
+  ]
+ },
+ "ti_omega.get_ibrav_celldm": {
+  "return": {
+   "ibrav": 4,
+   "celldm(1)": 5.3290386,
+   "celldm(3)": 1.6312056737588652
+  }
+ },
+ "ti_omega.get_ibrav_celldm.no_primitive": {
+  "return": {
+   "ibrav": 4,
+   "celldm(1)": 8.692758,
+   "celldm(3)": 0.6130434782608696
+  }
+ },
+ "ti_omega.get_cell_params": {
+  "return": [
+   "CELL_PARAMETERS angstrom",
+   "      2.3000000000     -3.9837168574      0.0000000000",
+   "      2.3000000000      3.9837168574      0.0000000000",
+   "      0.0000000000      0.0000000000      2.8200000000"
+  ]
+ },
+ "ti_omega.kpt_res_grid.0.07": {
+  "return": [
+   23,
+   23,
+   32
+  ]
+ },
+ "ti_omega.kpt_res_grid.0.2": {
+  "return": [
+   8,
+   8,
+   12
+  ]
+ },
+ "ti_omega.kpt_res_grid.0.3": {
+  "return": [
+   6,
+   6,
+   8
+  ]
+ },
+ "ti_omega.automatic_kppa.1000": {
+  "return": [
+   5,
+   5,
+   9
+  ]
+ },
+ "ti_omega.automatic_kppa.8000": {
+  "return": [
+   11,
+   11,
+   19
+  ]
+ },
+ "mgb2.structure": {
+  "formula": "MgB2",
+  "lattice_matrix": [
+   [
+    3.086,
+    0.0,
+    1.889630011084366e-16
+   ],
+   [
+    -1.542999999999999,
+    2.672554396078778,
+    1.889630011084366e-16
+   ],
+   [
+    0.0,
+    0.0,
+    3.524
+   ]
+  ],
+  "abc": [
+   3.086,
+   3.086,
+   3.524
+  ],
+  "angles": [
+   90.0,
+   90.0,
+   119.99999999999999
+  ],
+  "species": [
+   "Mg",
+   "B",
+   "B"
+  ],
+  "frac_coords": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.3333333333,
+    0.6666666667,
+    0.5
+   ],
+   [
+    0.6666666667,
+    0.3333333333,
+    0.5
+   ]
+  ]
+ },
+ "mgb2.get_ibrav_celldm": {
+  "return": {
+   "ibrav": 4,
+   "celldm(1)": 5.831706779999999,
+   "celldm(3)": 1.1419313026571614
+  }
+ },
+ "mgb2.get_ibrav_celldm.no_primitive": {
+  "return": {
+   "ibrav": 4,
+   "celldm(1)": 5.831706779999999,
+   "celldm(3)": 1.1419313026571614
+  }
+ },
+ "mgb2.get_cell_params": {
+  "return": [
+   "CELL_PARAMETERS angstrom",
+   "      3.0860000000      0.0000000000      0.0000000000",
+   "     -1.5430000000      2.6725543961      0.0000000000",
+   "      0.0000000000      0.0000000000      3.5240000000"
+  ]
+ },
+ "mgb2.kpt_res_grid.0.07": {
+  "return": [
+   34,
+   34,
+   26
+  ]
+ },
+ "mgb2.kpt_res_grid.0.2": {
+  "return": [
+   12,
+   12,
+   9
+  ]
+ },
+ "mgb2.kpt_res_grid.0.3": {
+  "return": [
+   8,
+   8,
+   6
+  ]
+ },
+ "mgb2.automatic_kppa.1000": {
+  "return": [
+   7,
+   7,
+   6
+  ]
+ },
+ "mgb2.automatic_kppa.8000": {
+  "return": [
+   14,
+   14,
+   12
+  ]
+ },
+ "labi3.structure": {
+  "formula": "LaBi3",
+  "lattice_matrix": [
+   [
+    4.9,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    4.9,
+    0.0
+   ],
+   [
+    0.0,
+    0.0,
+    4.9
+   ]
+  ],
+  "abc": [
+   4.9,
+   4.9,
+   4.9
+  ],
+  "angles": [
+   90.0,
+   90.0,
+   90.0
+  ],
+  "species": [
+   "La",
+   "Bi",
+   "Bi",
+   "Bi"
+  ],
+  "frac_coords": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.0,
+    0.5,
+    0.5
+   ],
+   [
+    0.5,
+    0.0,
+    0.5
+   ],
+   [
+    0.5,
+    0.5,
+    0.0
+   ]
+  ]
+ },
+ "labi3.get_ibrav_celldm": {
+  "return": {
+   "ibrav": 1,
+   "celldm(1)": 9.259677
+  }
+ },
+ "labi3.get_ibrav_celldm.no_primitive": {
+  "return": {
+   "ibrav": 1,
+   "celldm(1)": 9.259677
+  }
+ },
+ "labi3.get_cell_params": {
+  "return": [
+   "CELL_PARAMETERS angstrom",
+   "      4.9000000000      0.0000000000      0.0000000000",
+   "      0.0000000000      4.9000000000      0.0000000000",
+   "      0.0000000000      0.0000000000      4.9000000000"
+  ]
+ },
+ "labi3.kpt_res_grid.0.07": {
+  "return": [
+   19,
+   19,
+   19
+  ]
+ },
+ "labi3.kpt_res_grid.0.2": {
+  "return": [
+   7,
+   7,
+   7
+  ]
+ },
+ "labi3.kpt_res_grid.0.3": {
+  "return": [
+   5,
+   5,
+   5
+  ]
+ },
+ "labi3.automatic_kppa.1000": {
+  "return": [
+   6,
+   6,
+   6
+  ]
+ },
+ "labi3.automatic_kppa.8000": {
+  "return": [
+   12,
+   12,
+   12
+  ]
+ },
+ "triclinic.structure": {
+  "formula": "TiNb",
+  "lattice_matrix": [
+   [
+    2.954423259036624,
+    0.0,
+    0.5209445330007912
+   ],
+   [
+    -0.5952305591149277,
+    3.7113415534611676,
+    1.3680805733026753
+   ],
+   [
+    0.0,
+    0.0,
+    5.0
+   ]
+  ],
+  "abc": [
+   2.9999999999999996,
+   3.9999999999999996,
+   5.0
+  ],
+  "angles": [
+   70.0,
+   80.0,
+   95.0
+  ],
+  "species": [
+   "Nb",
+   "Ti"
+  ],
+  "frac_coords": [
+   [
+    0.0,
+    0.0,
+    0.0
+   ],
+   [
+    0.4,
+    0.3,
+    0.6
+   ]
+  ]
+ },
+ "triclinic.get_ibrav_celldm": {
+  "return": {
+   "ibrav": 14,
+   "celldm(1)": 5.669189999999999,
+   "celldm(2)": 1.3333333333333335,
+   "celldm(3)": 1.666666666666667,
+   "celldm(4)": -0.34202014332566893,
+   "celldm(5)": -0.34202014332566893,
+   "celldm(6)": -0.34202014332566893
+  }
+ },
+ "triclinic.get_ibrav_celldm.no_primitive": {
+  "return": {
+   "ibrav": 14,
+   "celldm(1)": 5.669189999999999,
+   "celldm(2)": 1.3333333333333335,
+   "celldm(3)": 1.666666666666667,
+   "celldm(4)": 0.3420201433256688,
+   "celldm(5)": 0.3420201433256688,
+   "celldm(6)": 0.3420201433256688
+  }
+ },
+ "triclinic.get_cell_params": {
+  "return": [
+   "CELL_PARAMETERS angstrom",
+   "      2.9544232590      0.0000000000      0.5209445330",
+   "     -0.5952305591      3.7113415535      1.3680805733",
+   "      0.0000000000      0.0000000000      5.0000000000"
+  ]
+ },
+ "triclinic.kpt_res_grid.0.07": {
+  "return": [
+   31,
+   25,
+   20
+  ]
+ },
+ "triclinic.kpt_res_grid.0.2": {
+  "return": [
+   11,
+   9,
+   7
+  ]
+ },
+ "triclinic.kpt_res_grid.0.3": {
+  "return": [
+   8,
+   6,
+   5
+  ]
+ },
+ "triclinic.automatic_kppa.1000": {
+  "return": [
+   10,
+   7,
+   6
+  ]
+ },
+ "triclinic.automatic_kppa.8000": {
+  "return": [
+   20,
+   15,
+   12
+  ]
+ },
+ "kpt_res_grid.zero": {
+  "exception": "ValueError: Resolution must be greater than 0."
+ },
+ "angs_to_bohr": {
+  "return": 1.88973
+ },
+ "to_str": {
+  "'scf'": "'scf'",
+  "1e-10": "1d-10",
+  "0.7": "0.7",
+  "2.0": "2.0",
+  "True": ".TRUE.",
+  "False": ".FALSE.",
+  "4": 4,
+  "None": null
+ },
+ "nb.get_pseudos": {
+  "return": [
+   {
+    "Nb": "Nb.upf"
+   },
+   47,
+   266
+  ]
+ },
+ "mgb2.get_pseudos": {
+  "return": [
+   {
+    "B": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+    "Mg": "Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF"
+   },
+   58,
+   385
+  ]
+ },
+ "labi3.get_pseudos": {
+  "return": [
+   {
+    "Bi": "Bi.pbe-dn-kjpaw_psl.1.0.0.UPF",
+    "La": "La.pbe-spfn-kjpaw_psl.1.0.0.UPF"
+   },
+   75,
+   537
+  ]
+ },
+ "ti_omega.get_pseudos": {
+  "return": [
+   {
+    "Ti": "Ti.upf"
+   },
+   52,
+   575
+  ]
+ },
+ "nbb2.get_pseudos": {
+  "return": [
+   {
+    "B": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+    "Nb": "Nb.upf"
+   },
+   47,
+   266
+  ]
+ },
+ "mgb2.get_num_valence": {
+  "return": 16
+ }
+}

@@ -1,0 +1,5 @@
+Trying ibrav identification: System =  cubic I
+SCF input file written to phonons
+PH input file written to phonons
+Saving phonons/q2r.in file for calculation of force constants, this will output force constants file phonons/'nb.666.fc'
+Saving matdyn.in file for calculation of phonon dispersion, this will output the phonon dispersion file nb.freq

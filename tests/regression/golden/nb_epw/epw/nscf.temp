@@ -1,0 +1,34 @@
+&CONTROL
+  calculation = 'nscf',
+  outdir = './',
+  prefix = 'nb',
+  pseudo_dir = '../../pseudo',
+/
+&SYSTEM
+  celldm(1) = 5.79443322769398,
+  degauss = 0.005,
+  ecutrho = 360,
+  ecutwfc = 90,
+  ibrav = 3,
+  nbnd = 16,
+  nosym = .FALSE.,
+  occupations = 'smearing',
+  smearing = 'gauss',
+  nat = 1,
+  ntyp = 1,
+/
+&ELECTRONS
+  conv_thr = 1d-10,
+  electron_maxstep = 40,
+  mixing_beta = 0.7,
+/
+&IONS
+/
+&CELL
+/
+ATOMIC_SPECIES
+  Nb  92.9064 Nb.upf
+ATOMIC_POSITIONS crystal
+  Nb 0.000000000000 0.000000000000 0.000000000000
+K_POINTS automatic
+  1 1 1 0 0 0

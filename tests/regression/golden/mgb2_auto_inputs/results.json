@@ -1,0 +1,97 @@
+{
+ "scf_input_gen.multE": {
+  "return": null
+ },
+ "dict_after.scf": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "mgb2",
+   "pseudo_dir": "./pseudo/"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ibrav": 4,
+   "celldm(1)": 5.831706779999999,
+   "celldm(3)": 1.1419313026571614,
+   "ecutwfc": 69.6,
+   "ecutrho": 462.0
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   12,
+   12,
+   10
+  ],
+  "kpoint_shift": [
+   1,
+   1,
+   1
+  ]
+ },
+ "scf_input_gen.rhoe": {
+  "return": null
+ },
+ "dict_after.scf_rhoe": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "mgb2",
+   "pseudo_dir": "./pseudo/"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ibrav": 4,
+   "celldm(1)": 5.831706779999999,
+   "celldm(3)": 1.1419313026571614,
+   "ecutwfc": 58,
+   "ecutrho": 464
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   12,
+   12,
+   10
+  ]
+ },
+ "nscf_input_gen.explicit": {
+  "return": null
+ },
+ "dict_after.nscf": {
+  "control": {
+   "calculation": "nscf",
+   "prefix": "mgb2",
+   "pseudo_dir": "./pseudo/"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "nbnd": 20,
+   "ibrav": 4,
+   "celldm(1)": 5.831706779999999,
+   "celldm(3)": 1.1419313026571614,
+   "ecutwfc": 58,
+   "ecutrho": 385
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   4,
+   4,
+   3
+  ],
+  "kpoint_shift": [
+   1,
+   1,
+   1
+  ]
+ }
+}
