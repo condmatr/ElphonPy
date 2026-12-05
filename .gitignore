@@ -1,1 +1,12 @@
-./elphonpy/__pycache__
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Sphinx build output
+docs/build/
+
+# Scratch output from running the regression check
+tests/regression/_out/
