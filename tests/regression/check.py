@@ -808,7 +808,10 @@ def pseudo_location(ctx):
                                                              'library/B.pbe-n-kjpaw_psl.1.0.0.UPF'])))
     ctx.call('find.several_for_one_element', find_pseudos, nbb2, 'library')
     ctx.call('find.element_missing', find_pseudos, mgb2, 'library')
-    ctx.call('find.mixed_functionals', find_pseudos, nbb2, 'mixed')
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        ctx.rec('find.mixed_functionals', pseudo_summary(find_pseudos(nbb2, 'mixed')))
+    ctx.rec('find.mixed_functionals.warnings', [str(w.message) for w in caught])
     ctx.call('find.different_folders', find_pseudos, nbb2, ['library/Nb.upf', 'project/pseudo/B.pbe-n-kjpaw_psl.1.0.0.UPF'])
     ctx.call('find.folder_missing', find_pseudos, nb, 'no_such_folder')
     ctx.call('find.old_pseudo_dict', find_pseudos, nb, {'Nb': {'pseudo': 'Nb.upf', 'ecutwfc [Ry]': 47}})

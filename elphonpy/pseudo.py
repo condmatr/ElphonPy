@@ -183,7 +183,8 @@ def find_pseudos(structure, pseudos):
     functionals = {p.functional for p in chosen.values()}
     if len(functionals) > 1:
         detail = ', '.join(f'{p.filename}: {p.functional}' for p in chosen.values())
-        raise ValueError(f'The pseudopotentials are made with different functionals ({detail}).')
+        warnings.warn(f'The pseudopotentials are made with different functionals ({detail}); pw.x stops '
+                      f"unless the system dict sets input_dft.", stacklevel=3)
     rel = {p.relativistic for p in chosen.values() if p.relativistic in ('scalar', 'full')}
     if len(rel) > 1:
         detail = ', '.join(f'{p.filename}: {p.relativistic}' for p in chosen.values())

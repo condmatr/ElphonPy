@@ -92,8 +92,26 @@
   "exception": "ValueError: No pseudopotential for Mg in folder 'library'."
  },
  "find.mixed_functionals": {
-  "exception": "ValueError: The pseudopotentials are made with different functionals (B.pbe-n-kjpaw_psl.1.0.0.UPF: PBE, nb_lda_v1.uspp.F.UPF: PZ)."
+  "B": {
+   "filename": "B.pbe-n-kjpaw_psl.1.0.0.UPF",
+   "folder": "mixed",
+   "z_valence": 3.0,
+   "pseudo_type": "PAW",
+   "functional": "PBE",
+   "relativistic": "scalar"
+  },
+  "Nb": {
+   "filename": "nb_lda_v1.uspp.F.UPF",
+   "folder": "mixed",
+   "z_valence": 13.0,
+   "pseudo_type": "US",
+   "functional": "PZ",
+   "relativistic": null
+  }
  },
+ "find.mixed_functionals.warnings": [
+  "The pseudopotentials are made with different functionals (B.pbe-n-kjpaw_psl.1.0.0.UPF: PBE, nb_lda_v1.uspp.F.UPF: PZ); pw.x stops unless the system dict sets input_dft."
+ ],
  "find.different_folders": {
   "exception": "ValueError: The pseudopotentials are in different folders (['library', 'project/pseudo']); pw.x reads them all from one pseudo_dir, so put them in one folder."
  },
