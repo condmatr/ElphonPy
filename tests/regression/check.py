@@ -392,6 +392,94 @@ def structure_utils(ctx):
     ctx.call('mgb2.get_num_valence', get_num_valence, structs['mgb2'], valence)
 
 
+def qe_cell_summary(cell):
+    """What a QECell decides, in plain data."""
+    return {'ibrav': cell.ibrav, 'celldm': cell.celldm, 'M': cell.M,
+            'is_identity': cell.is_identity, 'deviation_below_1e-9': bool(cell.deviation < 1e-9),
+            'qe_structure': cell.structure}
+
+
+@case
+def qe_cell_lattices(ctx):
+    """elphonpy.cell: QE's lattice vectors, ibrav detection, basis change, grid conversion."""
+    from elphonpy.cell import latgen, qe_cell, convert_mp_grid, abc_to_celldm, BOHR_TO_ANGSTROM
+
+    # latgen against QE's own ibrav2cell.x (fixture made by fixtures/make_ibrav2cell.py)
+    ref = json.loads((FIX / 'ibrav2cell.json').read_text())['cases']
+    worst = max(float(np.abs(latgen(c['ibrav'], c['celldm']) - np.array(c['vectors_bohr'])).max())
+                for c in ref)
+    ctx.rec('latgen_matches_ibrav2cell_1e-12_bohr', worst < 1e-12)
+    ctx.rec('latgen_vectors', [latgen(c['ibrav'], c['celldm']) for c in ref])
+    ctx.call('latgen.bad_celldm', latgen, 5, [10, 0, 0, -0.7, 0, 0])
+    ctx.call('latgen.ibrav0', latgen, 0, [10])
+    ctx.call('abc_to_celldm', abc_to_celldm, 14, 3.0, 4.0, 5.0, 0.1, 0.2, 0.3)
+
+    hex60 = Structure(Lattice.from_parameters(3.086, 3.086, 3.524, 90, 90, 60), ['Mg', 'B', 'B'],
+                      [[0, 0, 0], [1 / 3, 1 / 3, 0.5], [2 / 3, 2 / 3, 0.5]])
+    bcc_conv = Structure(Lattice.cubic(3.06), ['Nb', 'Nb'], [[0, 0, 0], [0.5, 0.5, 0.5]])
+    fcc_prim = SpacegroupAnalyzer(Structure(Lattice.cubic(4.05), ['Al'] * 4,
+                                            [[0, 0, 0], [0, .5, .5], [.5, 0, .5], [.5, .5, 0]])).find_primitive()
+    bi_rhombo = SpacegroupAnalyzer(Structure.from_spacegroup(
+        'R-3m', Lattice.hexagonal(4.546, 11.862), ['Bi'], [[0, 0, 0.2341]])).get_primitive_standard_structure()
+    mono_c = SpacegroupAnalyzer(Structure.from_spacegroup(
+        'C2/m', Lattice.monoclinic(5.1, 3.4, 4.7, 103.0), ['Ti', 'B'],
+        [[0.1, 0, 0.3], [0.35, 0, 0.8]])).find_primitive()
+    ortho_a = Structure(Lattice.orthorhombic(3.1, 4.4, 5.3), ['Ti', 'Ti', 'B', 'B'],
+                        [[0, 0, 0], [0, 0.5, 0.5], [0.3, 0.1, 0.2], [0.3, 0.6, 0.7]]).get_primitive_structure()
+    mono_p = Structure(Lattice.monoclinic(3.3, 4.1, 5.6, 98.0), ['Nb', 'B'], [[0, 0, 0], [0.3, 0.2, 0.7]])
+    structs = {'nb': nb_structure(), 'ti_omega': ti_omega_structure(), 'mgb2': mgb2_structure(),
+               'mgb2_gamma60': hex60, 'labi3': labi3_structure(), 'triclinic': triclinic_structure(),
+               'bcc_conventional': bcc_conv, 'fcc_primitive': fcc_prim, 'bi_rhombohedral': bi_rhombo,
+               'monoclinic_c_primitive': mono_c, 'orthorhombic_a_primitive': ortho_a,
+               'monoclinic_p': mono_p}
+    for name, s in structs.items():
+        cell = ctx.call(f'{name}.auto', qe_cell, s)
+        if cell is not None:
+            ctx.rec(f'{name}.auto.summary', qe_cell_summary(cell))
+            again = qe_cell(cell.structure)
+            ctx.rec(f'{name}.idempotent', again.is_identity and again.ibrav == cell.ibrav and all(
+                abs(again.celldm[k] - v) < 1e-9 * max(1.0, abs(v)) for k, v in cell.celldm.items()))
+            same = np.allclose(cell.M @ s.lattice.matrix @ cell.rotation.T, cell.structure.lattice.matrix,
+                               atol=1e-8)
+            ctx.rec(f'{name}.same_crystal_rotated', bool(same and abs(np.linalg.det(cell.rotation) - 1) < 1e-9))
+
+    # close to, but not exactly, hexagonal
+    near_hex = Structure(Lattice.from_parameters(3.086, 3.086, 3.524, 90, 90, 119.9), ['Mg'], [[0, 0, 0]])
+    ctx.call('near_hex.auto', qe_cell, near_hex)
+    sym = qe_cell(near_hex, symmetrize=True)
+    if sym is not None:
+        ctx.rec('near_hex.symmetrize.summary', qe_cell_summary(sym))
+        ctx.rec('near_hex.symmetrize.volume_kept',
+                bool(abs(sym.structure.volume - near_hex.volume) < 1e-9 * near_hex.volume))
+    ctx.call('near_hex.ibrav14', lambda: qe_cell_summary(qe_cell(near_hex, {'ibrav': 14})))
+
+    # explicit ibrav / celldm
+    a, c = 3.086, 3.524
+    explicit = {'ibrav6_on_cubic': (structs['labi3'], {'ibrav': 6}),
+                'ibrav4_hand_celldm': (structs['mgb2'], {'ibrav': 4, 'celldm(1)': a * 1.88973, 'celldm(3)': c / a}),
+                'ibrav4_hand_celldm_gamma60': (hex60, {'ibrav': 4, 'celldm(1)': a * 1.88973, 'celldm(3)': c / a}),
+                'ibrav4_A_C': (structs['mgb2'], {'ibrav': 4, 'A': a, 'C': c}),
+                'ibrav4_strained_celldm': (structs['mgb2'], {'ibrav': 4, 'celldm(1)': 1.02 * a / BOHR_TO_ANGSTROM, 'celldm(3)': c / a}),
+                'ibrav4_wrong_shape': (structs['mgb2'], {'ibrav': 4, 'celldm(1)': 6.0, 'celldm(3)': 3.0}),
+                'ibrav2_on_bcc': (structs['nb'], {'ibrav': 2}),
+                'ibrav0': (structs['mgb2'], {'ibrav': 0}),
+                'celldm_without_ibrav': (structs['mgb2'], {'celldm(1)': 5.0}),
+                'ibrav_99': (structs['mgb2'], {'ibrav': 99})}
+    for name, (s, system) in explicit.items():
+        ctx.call(f'explicit.{name}', lambda s=s, system=system: qe_cell_summary(qe_cell(s, system)))
+
+    # conversions with a non-identity basis change
+    cell = qe_cell(structs['nb'])
+    ctx.rec('nb.kpoints_to_qe', cell.kpoints(NB_PATH_TEX['path_kpoints']))
+    for grid, shift in [((6, 6, 6), (0, 0, 0)), ((6, 6, 6), (1, 1, 1)), ((4, 4, 2), (0, 0, 0))]:
+        ctx.call(f'nb.grid.{grid}.{shift}', cell.grid, grid, shift)
+    hcell = qe_cell(hex60)
+    ctx.rec('mgb2_gamma60.frac_to_qe', hcell.frac_coords(hex60.frac_coords))
+    for grid, shift in [((9, 9, 3), (0, 0, 0)), ((9, 9, 3), (1, 1, 1)), ((9, 6, 3), (0, 0, 0))]:
+        ctx.call(f'mgb2_gamma60.grid.{grid}.{shift}', hcell.grid, grid, shift)
+    ctx.call('grid.permutation', convert_mp_grid, (4, 6, 8), (1, 0, 1), [[0, 1, 0], [0, 0, 1], [1, 0, 0]])
+
+
 @case
 def util_energy(ctx):
     from elphonpy.util import conv_thresh, get_total_energy

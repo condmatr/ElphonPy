@@ -37,6 +37,7 @@ not from elphonpy.
 - `mgb2/MgB2_relax.out`: relax output in `alat` units (ibrav != 0).
 - `soc_pdos/`: **synthetic** spin-orbit PDOS in projwfc.x's format, made by `make_soc_pdos.py`.
 - `pseudo_dict.json`: entries for B, Bi, La, Mg, Nb, Ti from the pslibrary dict.
+- `ibrav2cell.json`: QE's own lattice vectors (`ibrav2cell.x`, i.e. `Modules/latgen.f90`) for every ibrav, three random celldm sets each, made by `make_ibrav2cell.py`. `elphonpy.cell.latgen` must match them to 1e-12 bohr, so the check never needs QE installed.
 
 ## Not covered
 
