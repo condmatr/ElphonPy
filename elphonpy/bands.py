@@ -201,16 +201,11 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
     bands_calc =  PWInput(structure=structure, pseudo=pseudopotentials,
                           control=pmd_bands['control'], electrons=pmd_bands['electrons'],
                           system=pmd_bands['system'])
-    bands_calc.write_file(f'{workdir}/bands.temp')
-    
-    with open(f'{workdir}/bands.temp', 'r+') as f:
-        temp = f.readlines()
-        for i, line in enumerate(temp):
-            if 'K_POINTS' in line:
-                temp.remove(temp[i])
-                temp.remove(temp[i])
-
-    os.remove(f'{workdir}/bands.temp')
+    temp = str(bands_calc).splitlines(keepends=True)
+    for i, line in enumerate(temp):
+        if 'K_POINTS' in line:
+            temp.remove(temp[i])
+            temp.remove(temp[i])
     
     with open(f'{workdir}/{prefix}_bands.in', 'w+') as f:
         for i in temp:

@@ -741,13 +741,10 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir=
         nscf_calc =  PWInput(structure=structure, pseudo=pseudopotentials,
                              control=pmd['control'], electrons=pmd['electrons'],
                              system=pmd['system'])
-        nscf_calc.write_file(f'{workdir}/nscf.temp')
-
-        with open(f'{workdir}/nscf.temp', 'r+') as f:
-            temp = f.readlines()
-            for i, line in enumerate(temp):
-                if "K_POINTS" in line:
-                    temp = temp[:i] + temp[i+2:]
+        temp = str(nscf_calc).splitlines(keepends=True)
+        for i, line in enumerate(temp):
+            if "K_POINTS" in line:
+                temp = temp[:i] + temp[i+2:]
 
         def dense_k(kg0, kg1, kg2, ks0, ks1, ks2):
 

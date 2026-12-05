@@ -391,23 +391,23 @@ def plot_epw_convergence(prefix, workdir, plot_a2f=True, plot_smear=True,
                          savefig=True, savedir=None, a2f_smear_idx=1, dim_a2f=[2,5]):
     import warnings
     import glob
-    # Setup to ignore specific warnings
-    warnings.simplefilter(action='ignore', category=FutureWarning)
-    
-    # Construct the pattern for the file search
-    search_pattern = f"{prefix}.a2f.*"
-    full_path_pattern = os.path.join(workdir, search_pattern)
-    matching_files = sorted(glob.glob(full_path_pattern))
+    # Silence pandas FutureWarnings inside this function only (not for the whole session)
+    with warnings.catch_warnings():
+        warnings.simplefilter(action='ignore', category=FutureWarning)
+        # Construct the pattern for the file search
+        search_pattern = f"{prefix}.a2f.*"
+        full_path_pattern = os.path.join(workdir, search_pattern)
+        matching_files = sorted(glob.glob(full_path_pattern))
 
-    degaussw_list, degaussq_list = get_degaussw_degaussq(matching_files)
+        degaussw_list, degaussq_list = get_degaussw_degaussq(matching_files)
 
-    a2f_df = None
-    if plot_a2f == True:
-        a2f_df = plot_a2f_file(prefix=prefix, filename=matching_files[a2f_smear_idx], degaussw=degaussw_list[a2f_smear_idx],
-                               degaussq_list=degaussq_list, dim_a2f=dim_a2f, savefig=savefig, savedir=workdir, title=title)
+        a2f_df = None
+        if plot_a2f == True:
+            a2f_df = plot_a2f_file(prefix=prefix, filename=matching_files[a2f_smear_idx], degaussw=degaussw_list[a2f_smear_idx],
+                                   degaussq_list=degaussq_list, dim_a2f=dim_a2f, savefig=savefig, savedir=workdir, title=title)
 
-    if plot_smear == True:
-        plot_epw_smearing_convergence(prefix=prefix, files=matching_files, degaussw_list=degaussw_list,
-                                      degaussq_list=degaussq_list, savefig=savefig, savedir=workdir)
+        if plot_smear == True:
+            plot_epw_smearing_convergence(prefix=prefix, files=matching_files, degaussw_list=degaussw_list,
+                                          degaussq_list=degaussq_list, savefig=savefig, savedir=workdir)
         
     return a2f_df
