@@ -168,7 +168,7 @@ def plot_wannier_dft_bands(prefix, band_kpath_dict, fermi_e=0, reduce_wann=1, ba
     import pandas as pd
     fig, ax = plt.subplots(figsize=[4,3], dpi=300)
     bands_df = pd.read_json(f'{bands_dir}/bands_reformatted.json')
-    wann_bands_df = pd.read_csv(f'{wann_dir}/{prefix.lower()}_band.dat', delim_whitespace=True, names=['recip', 'band_data'])
+    wann_bands_df = pd.read_csv(f'{wann_dir}/{prefix.lower()}_band.dat', sep=r"\s+", names=['recip', 'band_data'])
     
     factor = bands_df['recip'].values[-1]/wann_bands_df['recip'].values[-1]
     
@@ -235,7 +235,7 @@ def read_a2f(filename, print_info=True):
     if print_info == True:
         print(f'a2F FILE INFO: {filename} :\nElectronic smearing (eV) = {el_smear:.4f},\nFermi Window (eV) = {fermi_win:.4f},\nSummed EPC = {sum_elph:.3f}')
 
-    a2f_df = pd.read_csv(filename, skipfooter=7, delim_whitespace=True, names=['energy'] + [f'phsmear_{ph}' for ph in phonon_smearings])
+    a2f_df = pd.read_csv(filename, skipfooter=7, sep=r"\s+", names=['energy'] + [f'phsmear_{ph}' for ph in phonon_smearings])
 
     return a2f_df
 
@@ -309,7 +309,7 @@ def plot_a2f_file(prefix, filename, degaussw, degaussq_list, dim_a2f=[2,5],
 
     # set column names of dataframe and make dataframe
     col_names = ['freq'] + [f'phsmear_{x:.3f}' for x in degaussq_list]
-    a2f_df = pd.read_csv(filename, delim_whitespace=True, names=col_names, skipfooter=7, engine='python')
+    a2f_df = pd.read_csv(filename, sep=r"\s+", names=col_names, skipfooter=7, engine='python')
 
     # Plotting
     fig,axes = plt.subplots(dim_a2f[0],dim_a2f[1], figsize=[dim_a2f[1]*5, dim_a2f[0]*5], dpi=300, sharey=True, sharex=True)
@@ -364,7 +364,7 @@ def plot_epw_smearing_convergence(prefix, files, degaussw_list, degaussq_list, s
         for idx, file in enumerate(files):
             
             # Open file with pandas
-            df = pd.read_csv(file, delim_whitespace=True, names=col_names, skipfooter=7, engine='python')
+            df = pd.read_csv(file, sep=r"\s+", names=col_names, skipfooter=7, engine='python')
         
             # Integrate a2F(omega) for lambda, omega_log
             ol, lamb, lambda_values, tcs = allen_dynes(df['freq'], df[f'phsmear_{dq:.3f}'])

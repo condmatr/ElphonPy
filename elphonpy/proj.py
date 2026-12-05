@@ -54,7 +54,7 @@ def scdm_proj_fit(prefix, proj_dir='./proj'):
     subprocess.run(f"sort -k1n {proj_dir}/tmp.dat > {proj_dir}/p_vs_e.dat", shell=True, capture_output=True)
     subprocess.run(f"rm {proj_dir}/e.dat {proj_dir}/p.dat {proj_dir}/tmp.dat", shell = True, capture_output=True)
 
-    proj = pd.read_csv(f'{proj_dir}/p_vs_e.dat', delim_whitespace=True, names=['ev', 'proj'])
+    proj = pd.read_csv(f'{proj_dir}/p_vs_e.dat', sep=r"\s+", names=['ev', 'proj'])
 
     mu = np.arange(np.min(proj['ev'].values), np.max(proj['ev'].values)+10, 1e-4)
 
@@ -141,7 +141,7 @@ def parse_projected_dos(proj_dir="proj"):
         df = pd.read_csv(
             file_path,
             comment='#',
-            delim_whitespace=True,
+            sep=r"\s+",
             names=col_list,
         )
         

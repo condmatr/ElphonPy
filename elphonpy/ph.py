@@ -171,7 +171,7 @@ def plot_phonons(prefix, kpath_dict, axis=None, workdir='./phonons', **kwargs):
     color = kwargs.get('color', 'b')
     linestyle = kwargs.get('linestyle', '-')
     
-    phonons_df = pd.read_csv(f'{workdir}/{str.lower(prefix)}.freq.gp', delim_whitespace=True, header=None)
+    phonons_df = pd.read_csv(f'{workdir}/{str.lower(prefix)}.freq.gp', sep=r"\s+", header=None)
     col_names = ['recip']
 
     cm_to_meV = 1 / 8.065610
@@ -180,7 +180,7 @@ def plot_phonons(prefix, kpath_dict, axis=None, workdir='./phonons', **kwargs):
     for i in rng:
         col_names.append(f'Mode_{i}')
 
-    phonons_df = pd.read_csv(f'{workdir}/{str.lower(prefix)}.freq.gp', names=col_names, delim_whitespace=True, header=None)
+    phonons_df = pd.read_csv(f'{workdir}/{str.lower(prefix)}.freq.gp', names=col_names, sep=r"\s+", header=None)
 
     # Create axis if none is supplied
     if axis == None:
@@ -214,8 +214,12 @@ def plot_phonons(prefix, kpath_dict, axis=None, workdir='./phonons', **kwargs):
             axis.vlines(x_sym, ymin=miny, ymax=maxy+100, lw=0.3, colors='k')
             axis.text(x_sym/max(phonons_df['recip']), hsym_height, f'{high_sym}', ha='center', va='center', transform=axis.transAxes)
 
+    label = kwargs.get('label', None)
     for i in rng:
-        axis.plot(phonons_df['recip'].values, phonons_df[f'Mode_{i}'].values*cm_to_meV, c=color, lw=1, ls=linestyle)
+        axis.plot(phonons_df['recip'].values,
+                  phonons_df[f'Mode_{i}'].values*cm_to_meV,
+                  c=color, lw=1, ls=linestyle,
+                  label=label if i == 1 else None)
     
     axis.set_ylim(miny,maxy)
     axis.set_xlim(0,max(phonons_df['recip']))
