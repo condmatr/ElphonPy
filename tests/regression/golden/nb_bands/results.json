@@ -4376,10 +4376,10 @@
    "diagonalization": "davidson"
   }
  },
- "bands_input_gen.rhoe": {
-  "exception": "NameError: name 'pmd' is not defined"
+ "bands_input_gen.auto_ecutrho": {
+  "return": null
  },
- "dict_after.rhoe.scf": {
+ "dict_after.auto_ecutrho.scf": {
   "control": {
    "calculation": "scf",
    "prefix": "nb",

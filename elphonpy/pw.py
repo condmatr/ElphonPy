@@ -670,7 +670,7 @@ def automatic_kppa(structure, kppa):
     return tuple(num_div)
         
 
-def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=None, workdir='./scf',copy_pseudo=False):
+def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./scf',copy_pseudo=False):
     
     """
     Prepares input file for QE SCF calculation, writes input file to workdir. 
@@ -707,8 +707,6 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=Non
         pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd['system'].keys():
         pmd['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
 
     
     scf_calc = PWInput(structure=structure, pseudo=pseudopotentials, control=pmd['control'],
@@ -720,7 +718,7 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=Non
     
     print(f'SCF input file written to {workdir}')
 
-def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, rhoe=None, workdir='./nscf', copy_pseudo=False):
+def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./nscf', copy_pseudo=False):
     """
     Prepares input file for QE NSCF calculation, writes input file to workdir. 
 
@@ -755,8 +753,6 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, rhoe=Non
         pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd['system'].keys():
         pmd['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
     
     if 'kpoint_mode' in pmd.keys() and pmd['kpoint_mode'] == 'automatic':
         print('automatic k-points selected')
@@ -807,7 +803,7 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, rhoe=Non
     
     print(f'NSCF input file written to {workdir}')
     
-def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=None, workdir='./relax', copy_pseudo=False):
+def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='./relax', copy_pseudo=False):
     """
     Prepares input file for QE SCF Relax calculation, writes input file to workdir. 
 
@@ -841,8 +837,6 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=N
         pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd['system'].keys():
         pmd['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
     
     relax_calc = PWInput(structure=structure, pseudo=pseudopotentials, control=pmd['control'],
                          electrons=pmd['electrons'], system=pmd['system'], cell=pmd['cell'],

@@ -446,14 +446,14 @@ def nb_bands(ctx):
     ctx.rec('dict_after.scf', d['scf'])
     ctx.rec('dict_after.bands', d['bands'])
 
-    # rhoe with ecutrho omitted (exercises the rhoe branch)
+    # ecutrho omitted: cutoff taken from the pseudo dict
     d2 = nb_dicts()
     for key in ('scf', 'bands'):
         d2[key]['system'].pop('ecutrho')
-    ctx.call('bands_input_gen.rhoe', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d2['scf'],
-             param_dict_bands=d2['bands'], kpath_dict=kpath, rhoe=4, copy_pseudo=False,
-             workdir='bands_rhoe')
-    ctx.rec('dict_after.rhoe.scf', d2['scf'])
+    ctx.call('bands_input_gen.auto_ecutrho', bands_input_gen, 'Nb', s, pseudo_dict(), param_dict_scf=d2['scf'],
+             param_dict_bands=d2['bands'], kpath_dict=kpath, copy_pseudo=False,
+             workdir='bands_auto_ecutrho')
+    ctx.rec('dict_after.auto_ecutrho.scf', d2['scf'])
 
 
 @case
@@ -514,10 +514,6 @@ def mgb2_auto_inputs(ctx):
     scf['kpoint_shift'] = (1, 1, 1)
     ctx.call('scf_input_gen.multE', scf_input_gen, 'MgB2', s, pd_, scf, multE=1.2, workdir='scf')
     ctx.rec('dict_after.scf', scf)
-
-    scf = minimal_dicts('MgB2', (12, 12, 10))
-    ctx.call('scf_input_gen.rhoe', scf_input_gen, 'MgB2', s, pd_, scf, rhoe=8, workdir='scf_rhoe')
-    ctx.rec('dict_after.scf_rhoe', scf)
 
     nscf = minimal_dicts('MgB2', (4, 4, 3), nbnd=20)
     nscf['control']['calculation'] = 'nscf'

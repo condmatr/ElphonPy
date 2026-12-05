@@ -191,7 +191,7 @@ def get_custom_kpath(structure, symbol_kpoints_dict, line_density=100, filpath='
     return kpath_dict
 
 
-def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_bands, kpath_dict, multE=1.0, rhoe=None, workdir='./bands', copy_pseudo=False):
+def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_bands, kpath_dict, multE=1.0, workdir='./bands', copy_pseudo=False):
     """
     Prepares input files for QE Bands calculation, writes input file to workdir. 
 
@@ -227,15 +227,11 @@ def bands_input_gen(prefix, structure, pseudo_dict, param_dict_scf, param_dict_b
         pmd_scf['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd_scf['system'].keys():
         pmd_scf['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
 
     if 'ecutwfc' not in pmd_bands['system'].keys():
         pmd_bands['system'].update({'ecutwfc':min_ecutwfc*multE})
     if 'ecutrho' not in pmd_bands['system'].keys():
         pmd_bands['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
 
     kp_out = kpath_dict['kpoints']
 
