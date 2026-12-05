@@ -2643,7 +2643,7 @@
   ]
  },
  "plot_epw_convergence.no_a2f": {
-  "exception": "UnboundLocalError: cannot access local variable 'a2f_df' where it is not associated with a value",
+  "return": null,
   "figures": [
    {
     "size_inches": [

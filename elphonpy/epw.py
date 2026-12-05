@@ -211,6 +211,7 @@ def read_a2f(filename, print_info=True):
     """
     import pandas as pd
     phonon_smearings = []
+    el_smear = fermi_win = sum_elph = None
     
     with open(filename, 'r') as f:
         for line in f:
@@ -226,6 +227,11 @@ def read_a2f(filename, print_info=True):
                 sum_elph = float(line.split()[-1])
     
     if print_info == True:
+        missing = [name for name, value in (('Electron smearing', el_smear), ('Fermi window', fermi_win),
+                                            ('Summed el-ph coupling', sum_elph)) if value is None]
+        if missing:
+            raise ValueError(f'{filename}: footer line(s) not found: {", ".join(missing)}. '
+                             f'Is this an EPW a2F file? (print_info=False skips this summary.)')
         print(f'a2F FILE INFO: {filename} :\nElectronic smearing (eV) = {el_smear:.4f},\nFermi Window (eV) = {fermi_win:.4f},\nSummed EPC = {sum_elph:.3f}')
 
     a2f_df = pd.read_csv(filename, skipfooter=7, sep=r"\s+", engine='python', names=['energy'] + [f'phsmear_{ph}' for ph in phonon_smearings])
@@ -395,6 +401,7 @@ def plot_epw_convergence(prefix, workdir, plot_a2f=True, plot_smear=True,
 
     degaussw_list, degaussq_list = get_degaussw_degaussq(matching_files)
 
+    a2f_df = None
     if plot_a2f == True:
         a2f_df = plot_a2f_file(prefix=prefix, filename=matching_files[a2f_smear_idx], degaussw=degaussw_list[a2f_smear_idx],
                                degaussq_list=degaussq_list, dim_a2f=dim_a2f, savefig=savefig, savedir=workdir, title=title)

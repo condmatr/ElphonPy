@@ -288,13 +288,11 @@ class PWInput:
         elif self.kpoints_mode == "gamma":
             pass
     
-        if "ibrav" in self.sections["system"].keys():
-            if self.sections["system"]["ibrav"] != 0:
-                pass
-            if self.sections["system"]["ibrav"] == 0:
-                for line in get_cell_params(self.structure):
-                    out.append(line)
-            return "\n".join(out)
+        # A missing ibrav is written as "ibrav = 0" above, so the cell must be given explicitly.
+        if self.sections["system"].get("ibrav", 0) == 0:
+            out.extend(get_cell_params(self.structure))
+        return "\n".join(out)
+
     def as_dict(self):
         """
         Create a dictionary representation of a PWInput object
@@ -694,7 +692,7 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir='
                        kpoints_grid=pmd['kpoint_grid'],
                        kpoints_shift=pmd.get('kpoint_shift', (0, 0, 0)), ions=None)
     
-    scf_calc.write_file(f'./{workdir}/{prefix}_scf.in')
+    scf_calc.write_file(f'{workdir}/{prefix}_scf.in')
     
     print(f'SCF input file written to {workdir}')
 
@@ -813,7 +811,7 @@ def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, workdir
                          kpoints_grid=pmd['kpoint_grid'],
                          kpoints_shift=pmd.get('kpoint_shift', (0, 0, 0)), ions=pmd['ions'])
     
-    relax_calc.write_file(f'./{workdir}/{prefix}_relax.in')
+    relax_calc.write_file(f'{workdir}/{prefix}_relax.in')
     
 def read_relax_output(prefix, workdir='./relax', out_filename=None, cif_dir=None, get_primitive=True):
     """

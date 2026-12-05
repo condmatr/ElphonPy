@@ -9,6 +9,6 @@
   ]
  },
  "conv_thresh.never": {
-  "exception": "UnboundLocalError: cannot access local variable 'selected_param' where it is not associated with a value"
+  "exception": "ValueError: No consecutive energy difference is within thresh=1e-05 eV/atom; the smallest is 13.6 eV/atom."
  }
 }

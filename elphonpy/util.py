@@ -30,4 +30,9 @@ def conv_thresh(structure, conv_param, energies, thresh=1.0e-5):
             selected_param = conv_param[i]
             diff = 13.6*abs(energies[i]-energies[i-1])/num_atoms
             break
+    else:
+        diffs = [13.6*abs(energies[i]-energies[i-1])/num_atoms for i in range(1, len(energies))]
+        smallest = f'{min(diffs):.3g}' if diffs else 'n/a (fewer than two energies)'
+        raise ValueError(f'No consecutive energy difference is within thresh={thresh} eV/atom; '
+                         f'the smallest is {smallest} eV/atom.')
     return selected_param, diff
