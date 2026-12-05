@@ -525,6 +525,13 @@ def mgb2_auto_inputs(ctx):
     ctx.call('nscf_input_gen.explicit', nscf_input_gen, 'MgB2', s, pd_, nscf, workdir='nscf')
     ctx.rec('dict_after.nscf', nscf)
 
+    # NbB2, cutoffs omitted: the generated ecutwfc/ecutrho depend on how get_pseudos picks cutoffs
+    nbb2 = Structure(Lattice.hexagonal(3.11, 3.27), ['Nb', 'B', 'B'],
+                     [[0, 0, 0], [1 / 3, 2 / 3, 0.5], [2 / 3, 1 / 3, 0.5]])
+    scf = minimal_dicts('NbB2', (12, 12, 12))
+    ctx.call('scf_input_gen.nbb2', scf_input_gen, 'NbB2', nbb2, pd_, scf, workdir='scf_nbb2')
+    ctx.rec('dict_after.scf_nbb2', scf)
+
 
 @case
 def labi3_auto_inputs(ctx):
@@ -708,13 +715,24 @@ def run_case(fn):
 
 
 def environment():
+    """Versions of the packages that can change results (module __version__ first)."""
+    import importlib
     import importlib.metadata as md
     env = {'python': platform.python_version()}
-    for pkg in ('numpy', 'pandas', 'matplotlib', 'scipy', 'pymatgen', 'spglib', 'seekpath', 'monty'):
+    modules = {'numpy': 'numpy', 'pandas': 'pandas', 'matplotlib': 'matplotlib', 'scipy': 'scipy',
+               'pymatgen': 'pymatgen.core', 'spglib': 'spglib', 'seekpath': 'seekpath', 'monty': 'monty'}
+    for pkg, module in modules.items():
+        version = None
         try:
-            env[pkg] = md.version(pkg)
-        except md.PackageNotFoundError:
-            env[pkg] = None
+            version = getattr(importlib.import_module(module), '__version__', None)
+        except ImportError:
+            pass
+        if version is None:
+            try:
+                version = md.version(pkg)
+            except md.PackageNotFoundError:
+                pass
+        env[pkg] = version
     return env
 
 
@@ -778,6 +796,18 @@ def compare_text(a, b):
     return diffs
 
 
+EXACT_SUFFIXES = {'.in', '.temp'}
+
+
+def exact_text_diff(a, b):
+    la, lb = a.splitlines(), b.splitlines()
+    diffs = [] if len(la) == len(lb) else [f'line count {len(la)} != {len(lb)}']
+    for i, (x, y) in enumerate(zip(la, lb)):
+        if x != y:
+            diffs.append(f'line {i + 1}:\n      golden : {x}\n      current: {y}')
+    return diffs or ['whitespace or line-ending difference']
+
+
 def compare_case(name):
     gdir, odir = GOLD / name, OUT / name
     if not gdir.exists():
@@ -792,7 +822,10 @@ def compare_case(name):
         g, o = (gdir / f).read_text(), (odir / f).read_text()
         if g == o:
             continue
-        if f.suffix == '.json':
+        if f.suffix in EXACT_SUFFIXES:
+            # Generated QE/EPW input must match exactly: '14' vs '14.0' or '1d-10' vs '1e-10' matters to QE.
+            d = exact_text_diff(g, o)
+        elif f.suffix == '.json':
             try:
                 d = compare_json(json.loads(g), json.loads(o))
             except json.JSONDecodeError:

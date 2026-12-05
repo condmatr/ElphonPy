@@ -31,7 +31,7 @@ Environment `scientific` (miniforge), as recorded in
 | pandas | 3.0.6 |
 | Matplotlib | 3.11.2 |
 | SciPy | 1.18.1 |
-| pymatgen | 2026.9.24 |
+| pymatgen | 2026.10.16 |
 | spglib | 2.8.0 |
 | seekpath | 2.2.2 |
 | monty | 2026.10.21 |

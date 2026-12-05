@@ -93,5 +93,33 @@
    1,
    1
   ]
+ },
+ "scf_input_gen.nbb2": {
+  "return": null
+ },
+ "dict_after.scf_nbb2": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "nbb2",
+   "pseudo_dir": "./pseudo/"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ibrav": 4,
+   "celldm(1)": 5.877060299999999,
+   "celldm(3)": 1.0514469453376207,
+   "ecutwfc": 47,
+   "ecutrho": 266
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   12,
+   12,
+   12
+  ]
  }
 }

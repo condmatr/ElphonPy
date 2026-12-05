@@ -16,7 +16,8 @@ copied from `QE_stuff/Nb/Nb_Pressure_EPW.ipynb` and
 under `tests/regression/_out/` (git-ignored), and the result is compared with
 `tests/regression/golden/`. Compared are:
 
-- every file written (QE/EPW inputs, `kpath.json`, CIFs, `.dat`), token by token, numbers to a relative tolerance of 1e-7;
+- generated QE/EPW inputs (`.in`, `.temp`): exactly, character for character;
+- other files written (`kpath.json`, CIFs, `.dat`): token by token, numbers to a relative tolerance of 1e-7;
 - `results.json`: return values, the caller's dicts *after* each call (so in-place modification is pinned), exceptions from known-broken calls, and a summary of every figure (number of lines, axis limits, labels, vertical lines);
 - `stdout.txt`: everything printed;
 - PNGs: existence only.
