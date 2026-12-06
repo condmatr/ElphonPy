@@ -73,12 +73,29 @@ def scdm_proj_fit(prefix, proj_dir='./proj'):
     return mu_opt, sigma_opt
 
 
+def _check_pdos_layout(file_path, ncols):
+    """Raises ValueError for PDOS files this parser would misread (spin-polarized, k-resolved, other)."""
+    with open(file_path) as f:
+        header = f.readline()
+        first = f.readline().split()
+    if 'ldosup' in header or 'pdosup' in header:
+        raise ValueError(f'{file_path} is from a spin-polarized (nspin = 2) calculation, with separate up '
+                         'and down columns; parse_projected_dos does not read those yet.')
+    if header.lstrip('#').split()[:1] == ['ik']:
+        raise ValueError(f'{file_path} is k-resolved (kresolveddos = .true.); parse_projected_dos reads '
+                         'only k-integrated PDOS files.')
+    if len(first) != ncols:
+        raise ValueError(f'{file_path} has {len(first)} columns where {ncols} were expected '
+                         f'({header.strip()}); parse_projected_dos cannot read this layout.')
+
+
 def parse_projected_dos(proj_dir="proj"):
     """
     Scans the working directory for PDOS files of the form:
        {at}.pdos_atm#n(At)_wfc#l(x)
        {at}.pdos_atm#n(At)_wfc#l(x_jy) for SOC calculations
     Then sums columns for atoms of the same element (same {at}).
+    Spin-polarized (nspin = 2) and k-resolved files raise ValueError instead of being misread.
     """
     
     # A helper dict to know which columns to expect for each orbital type
@@ -125,6 +142,8 @@ def parse_projected_dos(proj_dir="proj"):
                 f"{orb_label}_j{j_label}_mj{mj_value:g}"
                 for mj_value in mj_values
             ]
+
+        _check_pdos_layout(file_path, len(col_list))
 
         # Read the file, ignoring comment lines.
         df = pd.read_csv(

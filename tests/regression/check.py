@@ -1020,6 +1020,16 @@ def parse_pdos(ctx):
     ctx.call('soc.plot.both', plot_projected_dos, soc, 0.0, x_min=-8, x_max=8, spin='both', figures=True)
     ctx.call('soc.plot.bad_spin', plot_projected_dos, soc, 0.0, spin='up')
 
+    # layouts the parser does not read: an error instead of silently shifted columns
+    os.makedirs('spin_pdos'); os.makedirs('kres_pdos')
+    Path('spin_pdos/x.pdos.pdos_atm#1(Fe)_wfc#2(p)').write_text(
+        '# E (eV)  ldosup(E)  ldosdw(E) pdosup(E)  pdosdw(E) pdosup(E)  pdosdw(E) pdosup(E)  pdosdw(E)\n'
+        + ' -5.000' + '  0.100E+00' * 8 + '\n')
+    Path('kres_pdos/x.pdos.pdos_atm#1(Nb)_wfc#1(s)').write_text(
+        '# ik   E (eV)  ldos(E)   pdos(E)\n    1  -5.000  0.100E+00  0.100E+00\n')
+    ctx.call('spin_polarized.parse', parse_projected_dos, 'spin_pdos')
+    ctx.call('k_resolved.parse', parse_projected_dos, 'kres_pdos')
+
 
 # --------------------------------------------------------------------------
 # Runner / comparison
