@@ -1,0 +1,23 @@
+&inputepw
+  prefix = 'monoclinic_c'
+  nbndsub = 4
+  phonselfen = .TRUE.
+  elph = .TRUE.
+  epwwrite = .FALSE.
+  epwread = .TRUE.
+  wannierize = .FALSE.
+
+
+  nk1 = 3
+  nk2 = 3
+  nk3 = 3
+  nq1 = 3
+  nq2 = 3
+  nq3 = 3
+  nkf1 = 12
+  nkf2 = 12
+  nkf3 = 12
+  nqf1 = 6
+  nqf2 = 4
+  nqf3 = 6
+/

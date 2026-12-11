@@ -578,6 +578,88 @@ def epw_input_checks(ctx):
     ctx.rec('unknown_grid.files', sorted(os.listdir('epw_unknown')))
 
 
+def read_epw_grids(path):
+    """{'nk': [..], 'nq': [..], 'nkf': [..], 'nqf': [..]} from an EPW input file."""
+    out = {}
+    for key, i, n in re.findall(r'^\s*(nkf?|nqf?)([123]) = (\d+)$', Path(path).read_text(), re.M):
+        out.setdefault(key, [0, 0, 0])[int(i) - 1] = int(n)
+    return out
+
+
+@case
+def epw_two_stage(ctx):
+    """epw_base_input_gen (stage 1) and epw_fine_input_gen (stage 2)."""
+    from elphonpy.bands import get_custom_kpath
+    from elphonpy.epw import epw_fine_input_gen, epw_base_input_gen
+    from elphonpy.pw import resolve_cell
+
+    def caught_call(key, fn, *args, **kwargs):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            ctx.call(key, fn, *args, **kwargs)
+        ctx.rec(f'{key}.warnings', [str(w.message) for w in caught if w.filename == __file__])
+
+    # Nb, notebook dicts: elph = False becomes True, a2f = True warns, the caller's dict is not modified
+    s = nb_structure()
+    d = nb_dicts()
+    kpath = get_custom_kpath(s, copy.deepcopy(NB_PATH_PLAIN), line_density=20, filpath='nb_kpath.json')
+    qpath = get_custom_kpath(s, copy.deepcopy(NB_PATH_PLAIN), line_density=5, filpath='nb_qpath.json')
+    before = copy.deepcopy(d['epw'])
+    caught_call('nb.stage1', epw_base_input_gen, 'Nb', s, pseudos(), d['scf'], d['nscf'], d['epw'], kpath, qpath,
+                workdir='nb')
+    ctx.rec('nb.stage1.dict_unchanged', d['epw'] == before)
+    fine = copy.deepcopy(d['epw'])
+    fine['inputepw'].update({'a2f': True, 'degaussw': 0.1})
+    caught_call('nb.stage2', epw_fine_input_gen, 'Nb', s, d['scf'], fine, workdir='nb')
+    caught_call('nb.stage2.label', epw_fine_input_gen, 'Nb', s, d['scf'], fine, label='dw0.1', workdir='nb')
+    caught_call('nb.stage2.filqf', epw_fine_input_gen, 'Nb', s, d['scf'],
+                {**fine, 'inputepw': {**fine['inputepw'], 'filqf': 'path_q.txt'}}, label='filqf', workdir='nb')
+    ctx.rec('nb.stage2.dict_unchanged', fine['inputepw']['wannierize'] is True and fine['inputepw']['epwwrite'] is True)
+    ctx.rec('nb.files', sorted(os.listdir('nb')))
+
+    # filqf given by the user is replaced (warning); missing grids raise before anything is written
+    e = copy.deepcopy(d['epw'])
+    e['inputepw']['a2f'] = False
+    e['inputepw']['filqf'] = 'mine.txt'
+    del e['kq_grids']['q_fine']  # not needed in stage 1
+    caught_call('nb.stage1.filqf', epw_base_input_gen, 'Nb', s, pseudos(), d['scf'], d['nscf'], e, kpath, qpath,
+                workdir='nb_filqf')
+    ctx.rec('nb.stage1.filqf.line', [l.strip() for l in Path('nb_filqf/Nb_epw_base.in').read_text().splitlines()
+                                      if l.strip().startswith('filqf')])
+    e = copy.deepcopy(d['epw'])
+    del e['kq_grids']['k_fine']
+    caught_call('nb.stage1.missing', epw_base_input_gen, 'Nb', s, pseudos(), d['scf'], d['nscf'], e, kpath, qpath,
+                workdir='nb_missing1')
+    caught_call('nb.stage2.missing', epw_fine_input_gen, 'Nb', s, d['scf'], e, workdir='nb_missing2')
+    ctx.rec('nb.missing.dirs_created', [os.path.exists('nb_missing1'), os.path.exists('nb_missing2')])
+
+    # lattices whose QE basis differs: q-path and grids are converted
+    pd_ = pseudos()
+    for name, s, path in basis_change_structures():
+        cell = resolve_cell(s, {'system': {}})
+        scf = minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0)
+        nscf = minimal_dicts(name, (3, 3, 3), ecutwfc=40.0, ecutrho=320.0, nbnd=12)
+        nscf['control']['calculation'] = 'nscf'
+        epw = {'inputepw': {'prefix': name.lower(), 'nbndsub': 4, 'phonselfen': True},
+               'wannier_data': {'dis_win_max': 30.0},
+               'kq_grids': {'k_coarse': [3, 3, 3], 'q_coarse': [3, 3, 3], 'k_fine': [12, 12, 12], 'q_fine': [6, 6, 4]}}
+        kp = get_custom_kpath(s, copy.deepcopy(path), line_density=20, filpath=f'{name}_kpath.json')
+        qp = get_custom_kpath(s, copy.deepcopy(path), line_density=6, filpath=f'{name}_qpath.json')
+        caught_call(f'{name}.stage1', epw_base_input_gen, name, s, pd_, scf, nscf, epw, kp, qp, workdir=name)
+        lines = Path(f'{name}/{name}_qpath.txt').read_text().splitlines()
+        pts = [[float(x) for x in l.split()[:3]] for l in lines[1:]]
+        ctx.rec(f'{name}.qpath.count', [lines[0], len(qp['kpoints'])])
+        ctx.rec(f'{name}.qpath_rotated', kpoints_match(qp['kpoints'], s, pts, cell.structure, cell))
+        caught_call(f'{name}.stage2', epw_fine_input_gen, name, s, scf, epw, workdir=name)
+        g1 = read_epw_grids(f'{name}/{name}_epw_base.in')
+        g2 = read_epw_grids(f'{name}/{name}_epw_fine.in')
+        ctx.rec(f'{name}.grids', {'stage1': g1, 'stage2': g2})
+        for key, grid in (('k_fine', 'nkf'), ('q_fine', 'nqf')):
+            ctx.rec(f'{name}.stage2.{key}_same_kset',
+                    same_kset(mp_points(epw['kq_grids'][key], (0, 0, 0)), s, mp_points(g2[grid], (0, 0, 0)),
+                              cell.structure, cell))
+
+
 @case
 def ti_omega_inputs(ctx):
     from elphonpy.bands import bands_input_gen, get_custom_kpath
@@ -704,6 +786,20 @@ def read_matdyn_q(path):
     return [[float(x) for x in l.split()[:3]] for l in lines[i + 2:i + 2 + n]]
 
 
+def basis_change_structures():
+    """(name, structure, k-path) for lattices whose QE basis differs from the structure's (M != identity)."""
+    hex60 = Structure(Lattice.from_parameters(3.086, 3.086, 3.524, 90, 90, 60), ['Mg', 'B', 'B'],
+                      [[0, 0, 0], [1 / 3, 1 / 3, 0.5], [2 / 3, 2 / 3, 0.5]])
+    mono_c = SpacegroupAnalyzer(Structure.from_spacegroup(
+        'C2/m', Lattice.monoclinic(5.1, 3.4, 4.7, 103.0), ['Nb', 'B'],
+        [[0.1, 0, 0.3], [0.35, 0, 0.8]])).find_primitive()
+    return [('mgb2_gamma60', hex60, {'path_symbols': ['G', 'M', 'K', 'G', 'A'],
+                                     'path_kpoints': [[0, 0, 0], [0.5, 0, 0], [1 / 3, 1 / 3, 0],
+                                                      [0, 0, 0], [0, 0, 0.5]]}),
+            ('monoclinic_c', mono_c, {'path_symbols': ['G', 'Y', 'Z'],
+                                      'path_kpoints': [[0, 0, 0], [0.5, 0.5, 0], [0, 0, 0.5]]})]
+
+
 @case
 def basis_change_inputs(ctx):
     """Generators with a change of basis (M != identity) or a k-path in another basis, checked end to end."""
@@ -713,16 +809,7 @@ def basis_change_inputs(ctx):
     from elphonpy.epw import epw_input_gen
     pd_ = pseudos()
 
-    hex60 = Structure(Lattice.from_parameters(3.086, 3.086, 3.524, 90, 90, 60), ['Mg', 'B', 'B'],
-                      [[0, 0, 0], [1 / 3, 1 / 3, 0.5], [2 / 3, 2 / 3, 0.5]])
-    mono_c = SpacegroupAnalyzer(Structure.from_spacegroup(
-        'C2/m', Lattice.monoclinic(5.1, 3.4, 4.7, 103.0), ['Nb', 'B'],
-        [[0.1, 0, 0.3], [0.35, 0, 0.8]])).find_primitive()
-    for name, s, path in [('mgb2_gamma60', hex60, {'path_symbols': ['G', 'M', 'K', 'G', 'A'],
-                                                   'path_kpoints': [[0, 0, 0], [0.5, 0, 0], [1 / 3, 1 / 3, 0],
-                                                                    [0, 0, 0], [0, 0, 0.5]]}),
-                          ('monoclinic_c', mono_c, {'path_symbols': ['G', 'Y', 'Z'],
-                                                    'path_kpoints': [[0, 0, 0], [0.5, 0.5, 0], [0, 0, 0.5]]})]:
+    for name, s, path in basis_change_structures():
         cell = resolve_cell(s, {'system': {}})
         ctx.rec(f'{name}.cell', qe_cell_summary(cell))
         scf = minimal_dicts(name, (6, 6, 6), ecutwfc=40.0, ecutrho=320.0)

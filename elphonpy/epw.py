@@ -1,3 +1,4 @@
+import copy
 import logging
 import os
 import warnings
@@ -59,10 +60,33 @@ def epw_wdata(param_dict_epw, wannier_plot, kpath_dict, cell=None):
     return wdata_list
 
 _KQ_GRIDS = ('k_coarse', 'q_coarse', 'k_fine', 'q_fine')
+_KQ_KEYWORDS = {'k_coarse': 'nk', 'q_coarse': 'nq', 'k_fine': 'nkf', 'q_fine': 'nqf'}
+
+
+def _check_kq_grids(grids, needed):
+    """Raise if a grid in `needed` is missing from kq_grids; warn about entries that are not k/q grids at all."""
+    missing = [name for name in needed if name not in grids]
+    if missing:
+        raise ValueError(f"param_dict_epw['kq_grids'] is missing {missing}; it needs {list(needed)}.")
+    unknown = [name for name in grids if name not in _KQ_GRIDS]
+    if unknown:
+        warnings.warn(f"param_dict_epw['kq_grids'] entries {unknown} are not used; "
+                      f"the grids read are {list(needed)}.", stacklevel=3)
+
+
+def _epw_cell(structure, param_dict_scf, param_dict_nscf):
+    """The QECell of the SCF dict, after checking that the NSCF dict describes the same cell."""
+    cell = resolve_cell(structure, param_dict_scf)
+    nscf_cell = resolve_cell(structure, param_dict_nscf)
+    if (cell.ibrav != nscf_cell.ibrav or not np.array_equal(cell.M, nscf_cell.M)
+            or any(abs(cell.celldm[k] - nscf_cell.celldm.get(k, 0.0)) > 1e-6 * abs(v) for k, v in cell.celldm.items())):
+        raise ValueError(f'param_dict_scf and param_dict_nscf describe different cells (ibrav {cell.ibrav} '
+                         f'{cell.celldm} vs {nscf_cell.ibrav} {nscf_cell.celldm}); EPW needs one cell.')
+    return cell
 
 
 def _write_epw_input(filename, inputepw, wdata, kq):
-    """Write one EPW input file: the &inputepw entries, the wdata lines, then the k/q grids."""
+    """Write one EPW input file: the &inputepw entries, the wdata lines, then the k/q grids present in kq."""
     with open(filename, 'w+') as f:
         f.write('&inputepw\n')
         for key, value in inputepw.items():
@@ -71,10 +95,141 @@ def _write_epw_input(filename, inputepw, wdata, kq):
         for item in wdata:
             f.write(f'  {item}\n')
         f.write('\n')
-        for grid, name in (('k_coarse', 'nk'), ('q_coarse', 'nq'), ('k_fine', 'nkf'), ('q_fine', 'nqf')):
-            for i, n in enumerate(kq[grid]):
-                f.write(f'  {name}{i+1} = {n}\n')
+        for grid in _KQ_GRIDS:
+            for i, n in enumerate(kq.get(grid, ())):
+                f.write(f'  {_KQ_KEYWORDS[grid]}{i+1} = {n}\n')
         f.write('/\n')
+
+
+def epw_base_input_gen(prefix, structure, pseudos, param_dict_scf, param_dict_nscf, param_dict_epw,
+                       kpath_dict, qpath_dict, wannier_plot=True, workdir='./epw'):
+    """
+    Stage 1 (base) of an EPW calculation: writes the SCF, NSCF and base EPW inputs to workdir.
+
+    The EPW run Wannierizes, computes the electron-phonon matrix elements on the coarse grids and
+    writes them in the Wannier basis ({prefix}.epmatwp, epwwrite), then interpolates them onto the
+    fine k grid and onto the q-points of qpath_dict. With phonselfen = .TRUE. EPW writes the phonon
+    linewidths and lambda_qnu along that path (linewidth.phself.*, lambda.phself.*).
+    Stage 2 (epw_fine_input_gen) restarts from these files in the same folder.
+
+    Files written:
+        {prefix}_scf.in, {prefix}_nscf.in (via scf_input_gen and nscf_input_gen);
+        {prefix}_epw_base.in: the &inputepw entries as given, with
+            elph = .TRUE., epwwrite = .TRUE., epwread = .FALSE., filqf = '{prefix}_qpath.txt' (always set),
+            wannierize = .TRUE. (set only when not given);
+            the wdata lines of epw_wdata; nk/nq from k_coarse/q_coarse and nkf from k_fine;
+        {prefix}_qpath.txt: the q-points of qpath_dict['kpoints'] in crystal coordinates of QE's
+            basis, each with weight 1, in the format of matdyn.in.
+    param_dict_epw is not modified.
+
+    Args:
+        prefix (str): prefix of the input file names and of the SCF/NSCF calculations.
+        structure (Pymatgen Structure or IStructure): Input structure.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf files.
+        param_dict_scf (dict): A dict containing sections for SCF input file ('system','control','electrons','kpoint_grid')
+        param_dict_nscf (dict): A dict containing sections for NSCF input file ('system','control','electrons','kpoint_grid')
+            Must describe the same cell as param_dict_scf; its kpoint_grid is the coarse k grid.
+        param_dict_epw (dict): A dict with sections
+            'inputepw': &inputepw entries;
+            'wannier_data': entries passed to Wannier90 as wdata lines (see epw_wdata);
+            'kq_grids': 'k_coarse', 'q_coarse', 'k_fine', each three integers in the structure's
+                reciprocal basis (converted to QE's basis when the bases differ). A 'q_fine' entry
+                is ignored, so the same dict can be copied for stage 2.
+        kpath_dict (dict): k-path for the Wannier band plot, as from elphonpy.bands.get_custom_kpath
+            or get_simple_kpath. Used only when wannier_plot is True.
+        qpath_dict (dict): q-path for the interpolated phonons and lambda_qnu, a dict of the same
+            kind; all its 'kpoints' are written. Each q-point costs a pass over the fine k grid, so
+            a lower line_density than kpath_dict's is usual.
+        wannier_plot (bool): Whether to plot Wannier Function representation of bands after wannierization. (default: True)
+        workdir (str): directory the input files are written to. (default: './epw')
+
+    Raises:
+        ValueError: param_dict_scf and param_dict_nscf describe different cells, or a grid is
+            missing from param_dict_epw['kq_grids'] (checked before any file is written).
+
+    Warns:
+        UserWarning: inputepw sets a2f = .TRUE. (a2F needs a uniform q grid, not a path), sets
+            filqf to another file (it is replaced by the q-path file).
+    """
+    grids = param_dict_epw['kq_grids']
+    _check_kq_grids(grids, ('k_coarse', 'q_coarse', 'k_fine'))
+    inputepw = copy.deepcopy(param_dict_epw['inputepw'])
+    qpath_file = f'{prefix}_qpath.txt'
+    if inputepw.get('a2f', False):
+        warnings.warn('a2f = .TRUE. in the stage-1 EPW input: a2F integrates over a uniform q grid, '
+                      'but stage 1 uses the q-path. Compute a2F in stage 2 (epw_fine_input_gen).', stacklevel=2)
+    if inputepw.get('filqf', qpath_file) != qpath_file:
+        warnings.warn(f"filqf = {inputepw['filqf']!r} is replaced by the q-path file {qpath_file!r}.", stacklevel=2)
+
+    cell = _epw_cell(structure, param_dict_scf, param_dict_nscf)
+    os.makedirs(workdir, exist_ok=True)
+
+    scf_input_gen(prefix, structure, pseudos, param_dict_scf, workdir=workdir)
+    nscf_input_gen(prefix, structure, pseudos, param_dict_nscf, workdir=workdir)
+
+    wdata = epw_wdata(param_dict_epw, wannier_plot, kpath_dict, cell=cell)
+    kq = {name: grid_for_qe(cell, grids[name])[0] for name in ('k_coarse', 'q_coarse', 'k_fine')}
+
+    inputepw.setdefault('wannierize', True)
+    inputepw.update({'elph': True, 'epwwrite': True, 'epwread': False, 'filqf': qpath_file})
+    _write_epw_input(f'{workdir}/{prefix}_epw_base.in', inputepw, wdata, kq)
+
+    qpoints = kpath_to_qe(qpath_dict, cell)['kpoints']
+    with open(f'{workdir}/{qpath_file}', 'w') as f:
+        f.write(f'{len(qpoints)} crystal\n')
+        for q in qpoints:
+            f.write(f'    {q[0]:.10f}  {q[1]:.10f}  {q[2]:.10f} 1\n')
+
+
+def epw_fine_input_gen(prefix, structure, param_dict_scf, param_dict_epw, label=None, workdir='./epw'):
+    """
+    Stage 2 of an EPW calculation: writes an EPW input that restarts from stage 1
+    (epw_base_input_gen) and interpolates onto uniform fine k and q grids, e.g. for a2F, lambda and
+    the Eliashberg equations. Call it once per set of fine grids or smearings, with a label for each.
+
+    EPW reads the stage-1 files ({prefix}.epmatwp in outdir, the .fmt files in the working
+    directory), so run it in the stage-1 folder, one run at a time, and move each run's results
+    before starting the next.
+
+    Files written:
+        {prefix}_epw_fine.in, or {prefix}_epw_fine_{label}.in: the &inputepw entries as given, with
+            elph = .TRUE., epwwrite = .FALSE., epwread = .TRUE., wannierize = .FALSE. (always set);
+            nk/nq from k_coarse/q_coarse and nkf/nqf from k_fine/q_fine. No wdata lines.
+    param_dict_epw is not modified.
+
+    Args:
+        prefix (str): prefix of the input file name.
+        structure (Pymatgen Structure or IStructure): Input structure.
+        param_dict_scf (dict): the stage-1 SCF dict; only its 'system' section is used, to find the
+            cell the grids are converted to.
+        param_dict_epw (dict): A dict with sections 'inputepw' and 'kq_grids' ('k_coarse',
+            'q_coarse', 'k_fine', 'q_fine', in the structure's reciprocal basis, as for stage 1).
+            'wannier_data' is not used. A copy of the stage-1 dict with updated entries works.
+        label (str): appended to the file name to tell several stage-2 inputs apart. (default: None)
+        workdir (str): directory the input file is written to: the stage-1 folder. (default: './epw')
+
+    Raises:
+        ValueError: a grid is missing from param_dict_epw['kq_grids'] (nothing is written).
+
+    Warns:
+        UserWarning: inputepw sets filkf/filqf (e.g. left in a copy of a dict that had them),
+            which replace the uniform fine grids.
+    """
+    grids = param_dict_epw['kq_grids']
+    _check_kq_grids(grids, _KQ_GRIDS)
+    inputepw = copy.deepcopy(param_dict_epw['inputepw'])
+    paths = [key for key in ('filkf', 'filqf') if key in inputepw]
+    if paths:
+        warnings.warn(f'{paths} in the stage-2 EPW input: EPW then reads k/q-points from those files '
+                      'instead of the uniform fine grids nkf/nqf (needed for a2F and lambda).', stacklevel=2)
+
+    cell = resolve_cell(structure, param_dict_scf)
+    kq = {name: grid_for_qe(cell, grids[name])[0] for name in _KQ_GRIDS}
+    os.makedirs(workdir, exist_ok=True)
+
+    inputepw.update({'elph': True, 'epwwrite': False, 'epwread': True, 'wannierize': False})
+    name = f'{prefix}_epw_fine' + (f'_{label}' if label is not None else '')
+    _write_epw_input(f'{workdir}/{name}.in', inputepw, [], kq)
 
 
 def epw_input_gen(prefix, structure, pseudos, param_dict_scf, param_dict_nscf, param_dict_epw, kpath_dict,
@@ -82,11 +237,15 @@ def epw_input_gen(prefix, structure, pseudos, param_dict_scf, param_dict_nscf, p
     """
     Writes the SCF, NSCF and EPW input files for an EPW calculation to workdir.
 
+    Deprecated: kept unchanged for existing notebooks. New work: epw_base_input_gen (stage 1: Wannierization,
+        fine k grid and a q-path for lambda_qnu) and epw_fine_input_gen (stage 2: restart on fine grids).
+
     Files written:
         {prefix}_scf.in, {prefix}_nscf.in (via scf_input_gen and nscf_input_gen);
         {prefix}_epw_wann_coarse.in, with elph = .TRUE., epwwrite = .TRUE., epwread = .FALSE.;
         {prefix}_epw.in (unless coarse_only), with elph = .TRUE., epwwrite = .FALSE., epwread = .TRUE.
-    These three flags are set in param_dict_epw['inputepw'] itself, so the dict holds the values of
+    Both EPW files contain the same &inputepw entries, wdata lines and grids apart from these flags.
+    The three flags are set in param_dict_epw['inputepw'] itself, so the dict holds the values of
     the last file written when the function returns. Every other &inputepw entry, prefix included,
     is written exactly as given.
 
@@ -113,22 +272,11 @@ def epw_input_gen(prefix, structure, pseudos, param_dict_scf, param_dict_nscf, p
             missing from param_dict_epw['kq_grids'] (checked before any file is written).
     """
     grids = param_dict_epw['kq_grids']
-    missing = [name for name in _KQ_GRIDS if name not in grids]
-    if missing:
-        raise ValueError(f"param_dict_epw['kq_grids'] is missing {missing}; it needs {list(_KQ_GRIDS)}.")
-    unknown = [name for name in grids if name not in _KQ_GRIDS]
-    if unknown:
-        warnings.warn(f"param_dict_epw['kq_grids'] entries {unknown} are not used; "
-                      f"the grids read are {list(_KQ_GRIDS)}.", stacklevel=2)
+    _check_kq_grids(grids, _KQ_GRIDS)
 
     os.makedirs(f'{workdir}', exist_ok=True)
 
-    cell = resolve_cell(structure, param_dict_scf)
-    nscf_cell = resolve_cell(structure, param_dict_nscf)
-    if (cell.ibrav != nscf_cell.ibrav or not np.array_equal(cell.M, nscf_cell.M)
-            or any(abs(cell.celldm[k] - nscf_cell.celldm.get(k, 0.0)) > 1e-6 * abs(v) for k, v in cell.celldm.items())):
-        raise ValueError(f'param_dict_scf and param_dict_nscf describe different cells (ibrav {cell.ibrav} '
-                         f'{cell.celldm} vs {nscf_cell.ibrav} {nscf_cell.celldm}); EPW needs one cell.')
+    cell = _epw_cell(structure, param_dict_scf, param_dict_nscf)
 
     scf_input_gen(prefix, structure, pseudos, param_dict_scf, workdir=workdir)
     nscf_input_gen(prefix, structure, pseudos, param_dict_nscf, workdir=workdir)
