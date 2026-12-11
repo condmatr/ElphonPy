@@ -553,6 +553,32 @@ def nb_epw(ctx):
 
 
 @case
+def epw_input_checks(ctx):
+    from elphonpy.bands import get_custom_kpath
+    from elphonpy.epw import epw_input_gen, epw_wdata
+    s = nb_structure()
+    kpath = get_custom_kpath(s, copy.deepcopy(NB_PATH_PLAIN), line_density=20, filpath='kpath.json')
+    # string values in wannier_data go into the quoted wdata line without quotes of their own
+    ctx.call('wdata.string_value', epw_wdata,
+             {'wannier_data': {'bands_plot_format': 'gnuplot', 'guiding_centres': True}}, False, kpath)
+    # a missing k/q grid raises before anything is written
+    d = nb_dicts()
+    del d['epw']['kq_grids']['q_fine']
+    ctx.call('missing_grid', epw_input_gen, 'Nb', s, pseudos(), d['scf'], d['nscf'], d['epw'], kpath,
+             workdir='epw_missing')
+    ctx.rec('missing_grid.workdir_created', os.path.exists('epw_missing'))
+    # an unused k/q grid key warns; the files are written as usual
+    d = nb_dicts()
+    d['epw']['kq_grids']['kfine'] = [10, 10, 10]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        ctx.call('unknown_grid', epw_input_gen, 'Nb', s, pseudos(), d['scf'], d['nscf'], d['epw'], kpath,
+                 workdir='epw_unknown', coarse_only=True)
+    ctx.rec('unknown_grid.warnings', [str(w.message) for w in caught if 'kq_grids' in str(w.message)])
+    ctx.rec('unknown_grid.files', sorted(os.listdir('epw_unknown')))
+
+
+@case
 def ti_omega_inputs(ctx):
     from elphonpy.bands import bands_input_gen, get_custom_kpath
     from elphonpy.ph import phonon_input_gen
