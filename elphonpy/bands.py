@@ -379,7 +379,8 @@ def _padded_limits(values, y_min=None, y_max=None, pad=0.05, include=None):
     return y_min, y_max
 
 
-def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_max=None, savefig=True, save_dir='./bands', **kwargs):
+def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_max=None, savefig=True, save_dir='./bands',
+               dos=None, dos_axis=None, dos_kwargs=None, **kwargs):
     """
     Plots electronic band structure from y_min to y_max.
 
@@ -392,12 +393,23 @@ def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_ma
         y_max (float): upper limit of the plot, E - E_F [eV]. Default: highest plotted band energy plus 5% of the range.
         savefig (bool): Whether or not to save fig as png.
         savedir (str): path to save directory if savefig == True. (default=./bands)
+        dos: optional density of states drawn in a narrow panel to the right, sharing the energy
+            axis: anything elphonpy.dos.plot_dos accepts (e.g. elphonpy.dos.read_dos of a dos.x or
+            pdos_tot file, the dict from parse_projected_dos, {label: (energy, values)}, or a list
+            of these). Its energies are taken as absolute, like the bands: fermi_e is subtracted
+            from both. Without an axis a two-panel figure is made (saved as {prefix}_bands.png).
+        dos_axis (matplotlib Axes): where to draw the DOS when axis is given (required then).
+        dos_kwargs (dict): passed to plot_dos, e.g. {'columns': ['s', 'pz'], 'norm': structure,
+            'colors': [...], 'dos_max': 2}; {'fermi_e': 0} for DOS energies already shifted.
 
     Returns:
         bands_df (pandas DataFrame): Dataframe containing parsed band data.
+        (axis, bands_df) when an axis was supplied.
     """
     # import matplotlib
     import matplotlib.pyplot as plt
+    from elphonpy.dos import plot_dos, _dos_panel_args, _dos_figure
+    _dos_panel_args(dos, axis, dos_axis)
 
     # kwargs
     hsym_height = kwargs.get('hsym_height', -0.05)
@@ -409,7 +421,10 @@ def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_ma
 
     # Create axis if none is supplied
     if axis is None:
-        fig, axis = plt.subplots(figsize=[4,3], dpi=300)
+        if dos is None:
+            fig, axis = plt.subplots(figsize=[4,3], dpi=300)
+        else:
+            fig, axis, dos_axis = _dos_figure()
         chose_ax = False
     # Chose an axis, don't create a new fig, ax
     else:
@@ -444,6 +459,11 @@ def plot_bands(prefix, filband, fermi_e, kpath_dict, axis=None, y_min=None, y_ma
 
     # set ax limits
     axis.set_ylim(y_min,y_max)
+
+    if dos is not None:
+        plot_dos(dos, axis=dos_axis, **{'fermi_e': fermi_e, 'e_min': y_min, 'e_max': y_max, **(dos_kwargs or {})})
+        if not chose_ax:
+            dos_axis.set_xlabel('DOS')
 
     # If an ax is not chose, return the fig, ax, bands_df
     if chose_ax==True:

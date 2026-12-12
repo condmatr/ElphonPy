@@ -1,0 +1,14 @@
+&input
+ flfrc='nb.888.fc',
+ asr='crystal',
+ dos=.TRUE.,
+ fldos='nb.phdos',
+ flfrq=' ',
+ flvec=' ',
+ nk1=12,
+ nk2=12,
+ nk3=8,
+ ndos=400,
+ deltaE=0.5,
+ degauss=2.0,
+/

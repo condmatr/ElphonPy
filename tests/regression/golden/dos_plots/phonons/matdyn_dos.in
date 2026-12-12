@@ -1,0 +1,11 @@
+&input
+ flfrc='nb.888.fc',
+ asr='simple',
+ dos=.TRUE.,
+ fldos='nb.phdos',
+ flfrq=' ',
+ flvec=' ',
+ nk1=20,
+ nk2=20,
+ nk3=20,
+/

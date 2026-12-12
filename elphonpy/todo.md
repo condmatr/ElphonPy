@@ -1,6 +1,6 @@
 (A) Plotting functionality for EPW
     (-) a2F(omega)
-    (-) PhDOS 
+    (x) PhDOS: elphonpy.dos (read_dos, read_phdos, plot_dos), dos= panel in plot_bands / plot_phonons, ph.matdyn_dos (2026-12-12)
     (-) EPW_PLOT
 (B) Tutorial (vs pressure? how to show functionality best)
     (-) Nb

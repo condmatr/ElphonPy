@@ -33,8 +33,8 @@ not from elphonpy.
 
 ## Fixtures (`tests/regression/fixtures/`)
 
-- `nb/`: real Nb output at 60 GPa (relax, scf, `band.dat`, `freq.gp`, Wannier `band.dat`, two `a2F` files, PDOS files thinned to every 25th energy row).
-- `mgb2/MgB2_relax.out`: relax output in `alat` units (ibrav != 0).
+- `nb/`: real Nb output at 60 GPa (relax, scf, `band.dat`, `freq.gp`, Wannier `band.dat`, two `a2F` files and one EPW `phdos` file (108k_12q run), PDOS files, `pdos_tot` and dos.x `nb_dos.dat` thinned to every 25th energy row).
+- `mgb2/MgB2_relax.out`: relax output in `alat` units (ibrav != 0). `mgb2/mgb2.dos`: matdyn.x `dos=.true.` output (3 atoms), thinned to every 8th row.
 - `soc_pdos/`: **synthetic** spin-orbit PDOS in projwfc.x's format, made by `make_soc_pdos.py`.
 - `pseudo/`: header-only copies of the user's UPF files for B, Bi, La, Mg, Nb, Ti (the `pseudos` folder the
   generator cases use). `pseudo_extra/`: a GBRV UPF v1 file, an LDA file and a second Nb, for the

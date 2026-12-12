@@ -1144,6 +1144,75 @@ def parse_pdos(ctx):
     ctx.call('k_resolved.parse', parse_projected_dos, 'kres_pdos')
 
 
+@case
+def dos_plots(ctx):
+    """elphonpy.dos readers and plot_dos, the dos= panel of plot_bands / plot_phonons, matdyn_dos."""
+    from elphonpy.bands import get_custom_kpath, plot_bands
+    from elphonpy.dos import plot_dos, read_dos, read_phdos
+    from elphonpy.ph import matdyn_dos, plot_phonons
+    from elphonpy.proj import parse_projected_dos
+    tot_f = ctx.fixture('nb/nb_pdos.dat.pdos_tot', 'pdos/nb_pdos.dat.pdos_tot')
+    dosx_f = ctx.fixture('nb/nb_dos.dat', 'dos/nb_dos.dat')
+    epw_f = ctx.fixture('nb/nb.phdos.05.0.075', 'epw/nb.phdos.05.0.075')
+    mat_f = ctx.fixture('mgb2/mgb2.dos', 'phonons_mgb2/mgb2.dos')
+    band = ctx.fixture('nb/Nb_band.dat', 'bands/Nb_band.dat')
+    ctx.fixture('nb/nb.freq.gp', 'phonons/nb.freq.gp')
+    for f in sorted((FIX / 'nb').glob('nb_pdos.dat.pdos_atm*')):
+        ctx.fixture(f'nb/{f.name}', f'pdos/{f.name}')
+    kpath = get_custom_kpath(nb_structure(), copy.deepcopy(NB_PATH_TEX), line_density=101,
+                             filpath='kpath.json')
+    fermi_e = 23.1588
+
+    tot = ctx.call('read_dos.pdos_tot', read_dos, tot_f)
+    dosx = ctx.call('read_dos.dos_x', read_dos, dosx_f)
+    ctx.rec('read_dos.dos_x.fermi_e', dosx.attrs.get('fermi_e'))
+    epw = ctx.call('read_phdos.epw', read_phdos, epw_f)
+    mat = ctx.call('read_phdos.matdyn', read_phdos, mat_f)
+    pdos = parse_projected_dos('pdos')
+    Path('kres.pdos_tot').write_text('# ik   E (eV)  dos(E)   pdos(E)\n    1  -5.000  0.100E+00  0.100E+00\n')
+    ctx.call('read_dos.k_resolved', read_dos, 'kres.pdos_tot')
+    ctx.call('read_dos.not_dos', read_dos, band)
+    Path('words.txt').write_text('hello world\n1 2\n')
+    ctx.call('read_phdos.not_phdos', read_phdos, 'words.txt')
+
+    ctx.call('plot_dos.own_fig', plot_dos, dosx, fermi_e, figures=True)
+    ctx.call('plot_dos.list_per_atom', plot_dos, [tot, pdos], fermi_e, norm=nb_structure(), e_min=-5, e_max=5,
+             colors=['k', 'r'], labels=['Total', 'Nb'], figures=True)
+    ctx.call('plot_dos.orbitals', plot_dos, pdos, fermi_e, columns=['s', 'dz2'], norm=2, figures=True)
+    ctx.call('plot_dos.arrays_energy_x', plot_dos, {'mine': ([0.0, 1.0, 2.0], [0.0, 3.0, 1.0])},
+             energy_axis='x', dos_max=5, lw=2, figures=True)
+    ctx.call('plot_dos.matdyn_atoms', plot_dos, mat, columns=['dos', 'atom_1'], e_min=0, e_max=60,
+             figures=True)
+    ctx.call('plot_dos.missing_column', plot_dos, tot, columns=['nope'])
+    ctx.call('plot_dos.missing_orbital', plot_dos, pdos, columns=['nope'])
+    ctx.call('plot_dos.labels_count', plot_dos, [tot, pdos], labels=['one'])
+    ctx.call('plot_dos.bad_type', plot_dos, 'file.dos')
+    ctx.call('plot_dos.bad_energy_axis', plot_dos, tot, energy_axis='z')
+
+    ctx.call('plot_bands.dos_own_fig', plot_bands, 'Nb', band, fermi_e, kpath, y_min=-5, y_max=5,
+             save_dir='bands', dos=[tot, pdos], dos_kwargs={'colors': ['k', 'r']}, figures=True)
+    fig, ax = plt.subplots(1, 2)
+    ctx.call('plot_bands.dos_given_axes', plot_bands, 'Nb', band, fermi_e, kpath, axis=ax[0], dos_axis=ax[1],
+             dos=pdos, dos_kwargs={'columns': ['s', 'dxy']}, savefig=False, save_dir='bands', figures=True)
+    fig, ax = plt.subplots()
+    ctx.call('plot_bands.dos_without_dos_axis', plot_bands, 'Nb', band, fermi_e, kpath, axis=ax, dos=tot,
+             save_dir='bands')
+    ctx.call('plot_bands.dos_axis_without_dos', plot_bands, 'Nb', band, fermi_e, kpath, dos_axis=ax,
+             save_dir='bands')
+    ctx.call('plot_phonons.dos_own_fig', plot_phonons, 'Nb', kpath, workdir='phonons', dos=epw,
+             dos_kwargs={'columns': 'dos_5', 'colors': 'k'}, figures=True)
+    fig, ax = plt.subplots(1, 2)
+    ctx.call('plot_phonons.dos_given_axes', plot_phonons, 'Nb', kpath, axis=ax[0], dos_axis=ax[1],
+             workdir='phonons', y_min=0, y_max=30, dos=epw, dos_kwargs={'columns': ['dos_1', 'dos_10']},
+             figures=True)
+
+    ctx.call('matdyn_dos', matdyn_dos, 'Nb', "'nb.888.fc'", [20, 20, 20], workdir='phonons')
+    os.makedirs('phonons_opts')
+    ctx.call('matdyn_dos.options', matdyn_dos, 'Nb', "'nb.888.fc'", (12, 12, 8), workdir='phonons_opts',
+             ndos=400, deltaE=0.5, degauss=2, asr='crystal')
+    ctx.call('matdyn_dos.bad_grid', matdyn_dos, 'Nb', "'nb.888.fc'", [20, 20], workdir='phonons')
+
+
 # --------------------------------------------------------------------------
 # Runner / comparison
 # --------------------------------------------------------------------------
