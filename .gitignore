@@ -10,3 +10,7 @@ docs/build/
 
 # Scratch output from running the regression check
 tests/regression/_out/
+
+# Output of the end-to-end runs
+tests/e2e/*/run/
+tests/e2e/*/run.log

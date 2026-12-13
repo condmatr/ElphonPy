@@ -98,6 +98,8 @@ writing anything if a grid is missing.
   the q2r force-constants file header (`read_fc_cell`).
 - `plot_phonons(label=...)` for legends.
 - Regression check: `python tests/regression/check.py` (see `tests/README.md`).
+- End-to-end check: `tests/e2e/nb/run.sh` runs Nb from vc-relax to Tc on a laptop
+  (about 35 min) with inputs from elphonpy (see `tests/e2e/nb/README.md`).
 
 ### Fixed
 
