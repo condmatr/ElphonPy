@@ -2,17 +2,17 @@
  "mgb2_gamma60.cell": {
   "ibrav": 4,
   "celldm": {
-   "celldm(1)": 5.831694820595125,
-   "celldm(3)": 1.1419313026571618
+   "celldm(1)": 5.831694820595127,
+   "celldm(3)": 1.1419313026571614
   },
   "M": [
    [
     1,
-    -1,
+    0,
     0
    ],
    [
-    0,
+    -1,
     1,
     0
    ],
@@ -24,17 +24,18 @@
   ],
   "is_identity": false,
   "deviation_below_1e-9": true,
+  "orientation": "kept",
   "qe_structure": {
    "formula": "MgB2",
    "lattice_matrix": [
     [
-     3.085999999999999,
+     3.086,
      0.0,
      0.0
     ],
     [
-     -1.5429999999999995,
-     2.672554396078966,
+     -1.543,
+     2.672554396078967,
      0.0
     ],
     [
@@ -44,14 +45,14 @@
     ]
    ],
    "abc": [
-    3.085999999999999,
-    3.086000000000163,
+    3.086,
+    3.0860000000001637,
     3.524
    ],
    "angles": [
     90.0,
     90.0,
-    119.99999999999824
+    119.99999999999827
    ],
    "species": [
     "Mg",
@@ -65,13 +66,13 @@
      0.0
     ],
     [
-     0.3333333333,
      0.6666666667,
+     0.3333333333,
      0.5
     ],
     [
-     0.6666666667,
      0.3333333333,
+     0.6666666667,
      0.5
     ]
    ]
@@ -85,8 +86,8 @@
   6,
   6,
   6,
-  0,
   1,
+  0,
   1
  ],
  "mgb2_gamma60.scf.same_kset": true,
@@ -119,18 +120,23 @@
  },
  "mgb2_gamma60.epw.wannier_path_rotated": true,
  "mgb2_gamma60.epw.different_cells": {
-  "exception": "ValueError: param_dict_scf and param_dict_nscf describe different cells (ibrav 4 {'celldm(1)': 5.831694820595125, 'celldm(3)': 1.1419313026571618} vs 0 {}); EPW needs one cell."
+  "exception": "ValueError: param_dict_scf and param_dict_nscf describe different cells (ibrav 4 {'celldm(1)': 5.831694820595127, 'celldm(3)': 1.1419313026571614} vs 0 {}); EPW needs one cell."
  },
  "monoclinic_c.cell": {
-  "ibrav": 13,
+  "ibrav": -13,
   "celldm": {
    "celldm(1)": 9.63760323559143,
-   "celldm(2)": 0.9215686274509801,
-   "celldm(3)": 0.6666666666666666,
-   "celldm(4)": -0.2249510543438648
+   "celldm(2)": 0.6666666666666666,
+   "celldm(3)": 0.9215686274509801,
+   "celldm(5)": -0.2249510543438648
   },
   "M": [
    [
+    0,
+    -1,
+    0
+   ],
+   [
     1,
     0,
     0
@@ -138,44 +144,40 @@
    [
     0,
     0,
-    -1
-   ],
-   [
-    0,
-    1,
-    0
+    1
    ]
   ],
   "is_identity": false,
   "deviation_below_1e-9": true,
+  "orientation": "kept",
   "qe_structure": {
    "formula": "NbB",
    "lattice_matrix": [
     [
      2.5500000000000003,
-     0.0,
-     -1.7
-    ],
-    [
-     -1.0572699554161644,
-     4.579539304490605,
+     1.7,
      0.0
     ],
     [
-     2.5500000000000003,
+     -2.5500000000000003,
+     1.7,
+     0.0
+    ],
+    [
+     -1.0572699554161644,
      0.0,
-     1.7
+     4.579539304490605
     ]
    ],
    "abc": [
     3.064718584144391,
-    4.699999999999999,
-    3.064718584144391
+    3.064718584144391,
+    4.699999999999999
    ],
    "angles": [
+    79.21229103441529,
     100.78770896558473,
-    67.38013505195957,
-    100.78770896558473
+    112.61986494804044
    ],
    "species": [
     "Nb",
@@ -185,24 +187,24 @@
    ],
    "frac_coords": [
     [
-     0.9,
-     0.7,
-     0.9
-    ],
-    [
      0.1,
-     0.3,
-     0.1
+     0.9,
+     0.3
     ],
     [
-     0.65,
-     0.2,
-     0.65
+     0.9,
+     0.1,
+     0.7
     ],
     [
      0.35,
-     0.8,
-     0.35
+     0.65,
+     0.8
+    ],
+    [
+     0.65,
+     0.35,
+     0.2
     ]
    ]
   }
@@ -232,9 +234,9 @@
  "monoclinic_c.phonons": {
   "return": null
  },
- "monoclinic_c.ph.in": "&inputph\n  tr2_ph=1d-14,\n  ldisp=.TRUE.,\n  nq1=3,\n  nq2=2,\n  nq3=3,\n  prefix='monoclinic_c',\n  fildyn='monoclinic_c.dyn',\n /\n",
+ "monoclinic_c.ph.in": "&inputph\n  tr2_ph=1d-14,\n  ldisp=.TRUE.,\n  nq1=3,\n  nq2=3,\n  nq3=2,\n  prefix='monoclinic_c',\n  fildyn='monoclinic_c.dyn',\n /\n",
  "monoclinic_c.matdyn.no_dict_no_fc": {
-  "exception": "ValueError: monoclinic_c/phonons/x.332.fc does not exist yet, so the cell of the phonon run is unknown, and for this structure it matters (automatic ibrav = 13 changes the basis). Pass param_dict_scf (the dict given to phonon_input_gen)."
+  "exception": "ValueError: monoclinic_c/phonons/x.332.fc does not exist yet, so the cell of the phonon run is unknown, and for this structure it matters (automatic ibrav = -13 changes the basis). Pass param_dict_scf (the dict given to phonon_input_gen)."
  },
  "monoclinic_c.matdyn.dict": {
   "return": null
@@ -249,7 +251,7 @@
  },
  "monoclinic_c.epw.wannier_path_rotated": true,
  "monoclinic_c.epw.different_cells": {
-  "exception": "ValueError: param_dict_scf and param_dict_nscf describe different cells (ibrav 13 {'celldm(1)': 9.63760323559143, 'celldm(2)': 0.9215686274509801, 'celldm(3)': 0.6666666666666666, 'celldm(4)': -0.2249510543438648} vs 0 {}); EPW needs one cell."
+  "exception": "ValueError: param_dict_scf and param_dict_nscf describe different cells (ibrav -13 {'celldm(1)': 9.63760323559143, 'celldm(2)': 0.6666666666666666, 'celldm(3)': 0.9215686274509801, 'celldm(5)': -0.2249510543438648} vs 0 {}); EPW needs one cell."
  },
  "nb_seekpath.bands": {
   "return": null

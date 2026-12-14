@@ -1065,6 +1065,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "crystal symmetry",
   "qe_structure": {
    "formula": "Nb",
    "lattice_matrix": [
@@ -1136,6 +1137,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "crystal symmetry",
   "qe_structure": {
    "formula": "Ti",
    "lattice_matrix": [
@@ -1219,6 +1221,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "kept",
   "qe_structure": {
    "formula": "MgB2",
    "lattice_matrix": [
@@ -1275,22 +1278,22 @@
  "mgb2.idempotent": true,
  "mgb2.same_crystal_rotated": true,
  "mgb2_gamma60.auto": {
-  "return": "QECell(ibrav=4, celldm={'celldm(1)': 5.831694820595125, 'celldm(3)': 1.1419313026571618}, M=array([[ 1, -1,  0],\n       [ 0,  1,  0],\n       [ 0,  0,  1]]), structure=Structure Summary\nLattice\n    abc : 3.085999999999999 3.086000000000163 3.524\n angles : 90.0 90.0 119.99999999999824\n volume : 29.064200100840097\n      A : 3.085999999999999 0.0 0.0\n      B : -1.5429999999999995 2.672554396078966 0.0\n      C : 0.0 0.0 3.524\n    pbc : True True True\nPeriodicSite: Mg (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (0.0, 1.782, 1.762) [0.3333, 0.6667, 0.5]\nPeriodicSite: B (1.543, 0.8909, 1.762) [0.6667, 0.3333, 0.5], input_structure=Structure Summary\nLattice\n    abc : 3.086 3.086 3.524\n angles : 90.0 90.0 59.999999999999986\n volume : 29.06420010083805\n      A : 3.086 0.0 1.889630011084366e-16\n      B : 1.5430000000000006 2.672554396078777 1.889630011084366e-16\n      C : 0.0 0.0 3.524\n    pbc : True True True\nPeriodicSite: Mg (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (1.543, 0.8909, 1.762) [0.3333, 0.3333, 0.5]\nPeriodicSite: B (3.086, 1.782, 1.762) [0.6667, 0.6667, 0.5], deviation=1.0635903632764377e-13, rotation=array([[ 5.00000000e-01, -8.66025404e-01, -7.74643778e-20],\n       [ 8.66025404e-01,  5.00000000e-01,  3.53214853e-17],\n       [-3.05899442e-17, -1.79551577e-17,  1.00000000e+00]]))"
+  "return": "QECell(ibrav=4, celldm={'celldm(1)': 5.831694820595127, 'celldm(3)': 1.1419313026571614}, M=array([[ 1,  0,  0],\n       [-1,  1,  0],\n       [ 0,  0,  1]]), structure=Structure Summary\nLattice\n    abc : 3.086 3.0860000000001637 3.524\n angles : 90.0 90.0 119.99999999999827\n volume : 29.06420010084011\n      A : 3.086 0.0 0.0\n      B : -1.543 2.672554396078967 0.0\n      C : 0.0 0.0 3.524\n    pbc : True True True\nPeriodicSite: Mg (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (1.543, 0.8909, 1.762) [0.6667, 0.3333, 0.5]\nPeriodicSite: B (-2.22e-16, 1.782, 1.762) [0.3333, 0.6667, 0.5], input_structure=Structure Summary\nLattice\n    abc : 3.086 3.086 3.524\n angles : 90.0 90.0 59.999999999999986\n volume : 29.06420010083805\n      A : 3.086 0.0 1.889630011084366e-16\n      B : 1.5430000000000006 2.672554396078777 1.889630011084366e-16\n      C : 0.0 0.0 3.524\n    pbc : True True True\nPeriodicSite: Mg (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (1.543, 0.8909, 1.762) [0.3333, 0.3333, 0.5]\nPeriodicSite: B (3.086, 1.782, 1.762) [0.6667, 0.6667, 0.5], deviation=1.0748651727811349e-13, rotation=array([[ 1.00000000e+00, -1.69675027e-33,  6.12323400e-17],\n       [ 0.00000000e+00,  1.00000000e+00,  2.74451887e-17],\n       [-6.12323400e-17, -2.76369079e-17,  1.00000000e+00]]))"
  },
  "mgb2_gamma60.auto.summary": {
   "ibrav": 4,
   "celldm": {
-   "celldm(1)": 5.831694820595125,
-   "celldm(3)": 1.1419313026571618
+   "celldm(1)": 5.831694820595127,
+   "celldm(3)": 1.1419313026571614
   },
   "M": [
    [
     1,
-    -1,
+    0,
     0
    ],
    [
-    0,
+    -1,
     1,
     0
    ],
@@ -1302,17 +1305,18 @@
   ],
   "is_identity": false,
   "deviation_below_1e-9": true,
+  "orientation": "kept",
   "qe_structure": {
    "formula": "MgB2",
    "lattice_matrix": [
     [
-     3.085999999999999,
+     3.086,
      0.0,
      0.0
     ],
     [
-     -1.5429999999999995,
-     2.672554396078966,
+     -1.543,
+     2.672554396078967,
      0.0
     ],
     [
@@ -1322,14 +1326,14 @@
     ]
    ],
    "abc": [
-    3.085999999999999,
-    3.086000000000163,
+    3.086,
+    3.0860000000001637,
     3.524
    ],
    "angles": [
     90.0,
     90.0,
-    119.99999999999824
+    119.99999999999827
    ],
    "species": [
     "Mg",
@@ -1343,13 +1347,13 @@
      0.0
     ],
     [
-     0.3333333333,
      0.6666666667,
+     0.3333333333,
      0.5
     ],
     [
-     0.6666666667,
      0.3333333333,
+     0.6666666667,
      0.5
     ]
    ]
@@ -1384,6 +1388,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "kept",
   "qe_structure": {
    "formula": "LaBi3",
    "lattice_matrix": [
@@ -1477,6 +1482,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "rotated",
   "qe_structure": {
    "formula": "TiNb",
    "lattice_matrix": [
@@ -1553,6 +1559,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "kept",
   "qe_structure": {
    "formula": "Nb",
    "lattice_matrix": [
@@ -1629,6 +1636,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "crystal symmetry",
   "qe_structure": {
    "formula": "Al",
    "lattice_matrix": [
@@ -1700,6 +1708,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": true,
+  "orientation": "rotated",
   "qe_structure": {
    "formula": "Bi",
    "lattice_matrix": [
@@ -1750,9 +1759,352 @@
  "bi_rhombohedral.idempotent": true,
  "bi_rhombohedral.same_crystal_rotated": true,
  "monoclinic_c_primitive.auto": {
-  "return": "QECell(ibrav=13, celldm={'celldm(1)': 9.63760323559143, 'celldm(2)': 0.9215686274509801, 'celldm(3)': 0.6666666666666666, 'celldm(4)': -0.2249510543438648}, M=array([[ 1,  0,  0],\n       [ 0,  0, -1],\n       [ 0,  1,  0]]), structure=Structure Summary\nLattice\n    abc : 3.064718584144391 4.699999999999999 3.064718584144391\n angles : 100.78770896558473 67.38013505195957 100.78770896558473\n volume : 39.70460576993355\n      A : 2.5500000000000003 0.0 -1.7\n      B : -1.0572699554161644 4.579539304490605 0.0\n      C : 2.5500000000000003 0.0 1.7\n    pbc : True True True\nPeriodicSite: Ti (3.85, 3.206, 0.0) [0.9, 0.7, 0.9]\nPeriodicSite: Ti (0.1928, 1.374, 1.943e-16) [0.1, 0.3, 0.1]\nPeriodicSite: B (3.104, 0.9159, 0.0) [0.65, 0.2, 0.65]\nPeriodicSite: B (0.9392, 3.664, 0.0) [0.35, 0.8, 0.35], input_structure=Structure Summary\nLattice\n    abc : 3.064718584144391 3.064718584144391 4.699999999999999\n angles : 79.21229103441529 79.21229103441529 67.38013505195957\n volume : 39.70460576993354\n      A : -2.5500000000000003 1.7 0.0\n      B : -2.5500000000000003 -1.7 0.0\n      C : -1.0572699554161644 0.0 4.579539304490605\n    pbc : True True True\nPeriodicSite: Ti (-4.907, 0.0, 1.374) [0.9, 0.9, 0.3]\nPeriodicSite: Ti (-1.25, -1.943e-16, 3.206) [0.1, 0.1, 0.7]\nPeriodicSite: B (-4.161, 0.0, 3.664) [0.65, 0.65, 0.8]\nPeriodicSite: B (-1.996, 0.0, 0.9159) [0.35, 0.35, 0.2], deviation=0.0, rotation=array([[-1.00000000e+00,  6.06813075e-17, -1.29531580e-32],\n       [ 0.00000000e+00, -5.93657788e-17, -1.00000000e+00],\n       [-6.06813075e-17, -1.00000000e+00,  2.38282710e-16]]))"
+  "return": "QECell(ibrav=-13, celldm={'celldm(1)': 9.63760323559143, 'celldm(2)': 0.6666666666666666, 'celldm(3)': 0.9215686274509801, 'celldm(5)': -0.2249510543438648}, M=array([[ 0, -1,  0],\n       [ 1,  0,  0],\n       [ 0,  0,  1]]), structure=Structure Summary\nLattice\n    abc : 3.064718584144391 3.064718584144391 4.699999999999999\n angles : 79.21229103441529 100.78770896558473 112.61986494804044\n volume : 39.70460576993354\n      A : 2.5500000000000003 1.7 0.0\n      B : -2.5500000000000003 1.7 0.0\n      C : -1.0572699554161644 0.0 4.579539304490605\n    pbc : True True True\nPeriodicSite: Ti (-2.357, 1.7, 1.374) [0.1, 0.9, 0.3]\nPeriodicSite: Ti (1.3, 1.7, 3.206) [0.9, 0.1, 0.7]\nPeriodicSite: B (-1.611, 1.7, 3.664) [0.35, 0.65, 0.8]\nPeriodicSite: B (0.5535, 1.7, 0.9159) [0.65, 0.35, 0.2], input_structure=Structure Summary\nLattice\n    abc : 3.064718584144391 3.064718584144391 4.699999999999999\n angles : 79.21229103441529 79.21229103441529 67.38013505195957\n volume : 39.70460576993354\n      A : -2.5500000000000003 1.7 0.0\n      B : -2.5500000000000003 -1.7 0.0\n      C : -1.0572699554161644 0.0 4.579539304490605\n    pbc : True True True\nPeriodicSite: Ti (-4.907, 0.0, 1.374) [0.9, 0.9, 0.3]\nPeriodicSite: Ti (-1.25, -1.943e-16, 3.206) [0.1, 0.1, 0.7]\nPeriodicSite: B (-4.161, 0.0, 3.664) [0.65, 0.65, 0.8]\nPeriodicSite: B (-1.996, 0.0, 0.9159) [0.35, 0.35, 0.2], deviation=0.0, rotation=array([[ 1.00000000e+00,  6.06813075e-17,  1.72139212e-33],\n       [-6.06813075e-17,  1.00000000e+00, -1.62401039e-17],\n       [ 0.00000000e+00, -7.17512551e-17,  1.00000000e+00]]))"
  },
  "monoclinic_c_primitive.auto.summary": {
+  "ibrav": -13,
+  "celldm": {
+   "celldm(1)": 9.63760323559143,
+   "celldm(2)": 0.6666666666666666,
+   "celldm(3)": 0.9215686274509801,
+   "celldm(5)": -0.2249510543438648
+  },
+  "M": [
+   [
+    0,
+    -1,
+    0
+   ],
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ]
+  ],
+  "is_identity": false,
+  "deviation_below_1e-9": true,
+  "orientation": "kept",
+  "qe_structure": {
+   "formula": "TiB",
+   "lattice_matrix": [
+    [
+     2.5500000000000003,
+     1.7,
+     0.0
+    ],
+    [
+     -2.5500000000000003,
+     1.7,
+     0.0
+    ],
+    [
+     -1.0572699554161644,
+     0.0,
+     4.579539304490605
+    ]
+   ],
+   "abc": [
+    3.064718584144391,
+    3.064718584144391,
+    4.699999999999999
+   ],
+   "angles": [
+    79.21229103441529,
+    100.78770896558473,
+    112.61986494804044
+   ],
+   "species": [
+    "Ti",
+    "Ti",
+    "B",
+    "B"
+   ],
+   "frac_coords": [
+    [
+     0.1,
+     0.9,
+     0.3
+    ],
+    [
+     0.9,
+     0.1,
+     0.7
+    ],
+    [
+     0.35,
+     0.65,
+     0.8
+    ],
+    [
+     0.65,
+     0.35,
+     0.2
+    ]
+   ]
+  }
+ },
+ "monoclinic_c_primitive.idempotent": true,
+ "monoclinic_c_primitive.same_crystal_rotated": true,
+ "orthorhombic_a_primitive.auto": {
+  "return": "QECell(ibrav=91, celldm={'celldm(1)': 5.858150986339888, 'celldm(2)': 1.4193548387096775, 'celldm(3)': 1.7096774193548385}, M=array([[-1,  0,  0],\n       [ 0,  0, -1],\n       [ 0, -1,  0]]), structure=Structure Summary\nLattice\n    abc : 3.1 3.444198019858905 3.444198019858905\n angles : 100.60185303305137 90.0 90.0\n volume : 36.146\n      A : 3.1 0.0 0.0\n      B : 0.0 2.2 -2.65\n      C : 0.0 2.2 2.65\n    pbc : True True True\nPeriodicSite: B (0.93, 2.64, -1.59) [0.3, 0.9, 0.3]\nPeriodicSite: Ti (0.0, 0.0, 0.0) [0.0, 0.0, 0.0], input_structure=Structure Summary\nLattice\n    abc : 3.1 3.444198019858905 3.444198019858905\n angles : 100.60185303305137 90.0 90.0\n volume : 36.146\n      A : -3.1 0.0 -1.8982025386783975e-16\n      B : -3.5378698292886e-16 -2.2 -2.65\n      C : -3.5378698292886e-16 -2.2 2.65\n    pbc : True True True\nPeriodicSite: B (-2.17, -1.76, -1.59) [0.7, 0.7, 0.1]\nPeriodicSite: Ti (0.0, 0.0, 0.0) [0.0, 0.0, 0.0], deviation=1.4633523365420948e-16, rotation=array([[ 1.00000000e+00,  8.14412712e-33,  6.12323400e-17],\n       [-8.21524914e-33,  1.00000000e+00, -1.71829799e-16],\n       [-6.12323400e-17,  4.29478088e-17,  1.00000000e+00]]))"
+ },
+ "orthorhombic_a_primitive.auto.summary": {
+  "ibrav": 91,
+  "celldm": {
+   "celldm(1)": 5.858150986339888,
+   "celldm(2)": 1.4193548387096775,
+   "celldm(3)": 1.7096774193548385
+  },
+  "M": [
+   [
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1
+   ],
+   [
+    0,
+    -1,
+    0
+   ]
+  ],
+  "is_identity": false,
+  "deviation_below_1e-9": true,
+  "orientation": "kept",
+  "qe_structure": {
+   "formula": "TiB",
+   "lattice_matrix": [
+    [
+     3.1,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     2.2,
+     -2.65
+    ],
+    [
+     0.0,
+     2.2,
+     2.65
+    ]
+   ],
+   "abc": [
+    3.1,
+    3.444198019858905,
+    3.444198019858905
+   ],
+   "angles": [
+    100.60185303305137,
+    90.0,
+    90.0
+   ],
+   "species": [
+    "B",
+    "Ti"
+   ],
+   "frac_coords": [
+    [
+     0.3,
+     0.9,
+     0.3
+    ],
+    [
+     0.0,
+     0.0,
+     0.0
+    ]
+   ]
+  }
+ },
+ "orthorhombic_a_primitive.idempotent": true,
+ "orthorhombic_a_primitive.same_crystal_rotated": true,
+ "monoclinic_p.auto": {
+  "return": "QECell(ibrav=-12, celldm={'celldm(1)': 6.236096211265043, 'celldm(2)': 1.2424242424242422, 'celldm(3)': 1.6969696969696968, 'celldm(5)': -0.13917310096006535}, M=array([[1, 0, 0],\n       [0, 1, 0],\n       [0, 0, 1]]), structure=Structure Summary\nLattice\n    abc : 3.3000000000000003 4.1 5.6000000000000005\n angles : 90.0 98.0 90.0\n volume : 75.0306310324113\n      A : 3.3000000000000003 0.0 0.0\n      B : 0.0 4.1 0.0\n      C : -0.779369365376366 0.0 5.545501184952794\n    pbc : True True True\nPeriodicSite: Nb (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (0.4444, 0.82, 3.882) [0.3, 0.2, 0.7], input_structure=Structure Summary\nLattice\n    abc : 3.3000000000000003 4.1 5.6\n angles : 90.0 98.0 90.0\n volume : 75.03063103241129\n      A : 3.267884626847182 0.0 -0.45927123316821566\n      B : 6.593302863674208e-16 4.1 2.5105259382520737e-16\n      C : 0.0 0.0 5.6\n    pbc : True True True\nPeriodicSite: Nb (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (0.9804, 0.82, 3.782) [0.3, 0.2, 0.7], deviation=3.994212236060037e-16, rotation=array([[ 9.90268069e-01,  8.52189463e-18, -1.39173101e-01],\n       [ 0.00000000e+00,  1.00000000e+00,  6.12323400e-17],\n       [ 1.39173101e-01, -6.06364310e-17,  9.90268069e-01]]))"
+ },
+ "monoclinic_p.auto.summary": {
+  "ibrav": -12,
+  "celldm": {
+   "celldm(1)": 6.236096211265043,
+   "celldm(2)": 1.2424242424242422,
+   "celldm(3)": 1.6969696969696968,
+   "celldm(5)": -0.13917310096006535
+  },
+  "M": [
+   [
+    1,
+    0,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ],
+   [
+    0,
+    0,
+    1
+   ]
+  ],
+  "is_identity": true,
+  "deviation_below_1e-9": true,
+  "orientation": "rotated",
+  "qe_structure": {
+   "formula": "NbB",
+   "lattice_matrix": [
+    [
+     3.3000000000000003,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     4.1,
+     0.0
+    ],
+    [
+     -0.779369365376366,
+     0.0,
+     5.545501184952794
+    ]
+   ],
+   "abc": [
+    3.3000000000000003,
+    4.1,
+    5.6000000000000005
+   ],
+   "angles": [
+    90.0,
+    98.0,
+    90.0
+   ],
+   "species": [
+    "Nb",
+    "B"
+   ],
+   "frac_coords": [
+    [
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.3,
+     0.2,
+     0.7
+    ]
+   ]
+  }
+ },
+ "monoclinic_p.idempotent": true,
+ "monoclinic_p.same_crystal_rotated": true,
+ "monoclinic_c_axis_z.auto": {
+  "return": "QECell(ibrav=13, celldm={'celldm(1)': 9.63760323559143, 'celldm(2)': 0.9215686274509801, 'celldm(3)': 0.6666666666666666, 'celldm(4)': 0.2249510543438648}, M=array([[-1,  0,  0],\n       [ 0,  0, -1],\n       [ 0, -1,  0]]), structure=Structure Summary\nLattice\n    abc : 3.064718584144391 4.699999999999999 3.064718584144391\n angles : 79.21229103441529 67.38013505195957 79.21229103441529\n volume : 39.70460576993355\n      A : 2.5500000000000003 0.0 -1.7\n      B : 1.0572699554161644 4.579539304490605 0.0\n      C : 2.5500000000000003 0.0 1.7\n    pbc : True True True\nPeriodicSite: Ti (1.25, 3.206, 0.0) [0.1, 0.7, 0.1]\nPeriodicSite: Ti (4.907, 1.374, -2.22e-16) [0.9, 0.3, 0.9]\nPeriodicSite: B (1.996, 0.9159, 0.0) [0.35, 0.2, 0.35]\nPeriodicSite: B (4.161, 3.664, 0.0) [0.65, 0.8, 0.65], input_structure=Structure Summary\nLattice\n    abc : 3.064718584144391 3.064718584144391 4.699999999999999\n angles : 79.21229103441529 79.21229103441529 67.38013505195957\n volume : 39.70460576993354\n      A : -2.5500000000000003 0.0 1.7\n      B : -2.5500000000000003 0.0 -1.7\n      C : -1.0572699554161644 -4.579539304490605 0.0\n    pbc : True True True\nPeriodicSite: Ti (-4.907, -1.374, 0.0) [0.9, 0.9, 0.3]\nPeriodicSite: Ti (-1.25, -3.206, -1.943e-16) [0.1, 0.1, 0.7]\nPeriodicSite: B (-4.161, -3.664, 0.0) [0.65, 0.65, 0.8]\nPeriodicSite: B (-1.996, -0.9159, 0.0) [0.35, 0.35, 0.2], deviation=0.0, rotation=array([[ 1.00000000e+00, -1.45625014e-32, -6.06813075e-17],\n       [ 0.00000000e+00,  1.00000000e+00, -2.74981878e-16],\n       [ 6.06813075e-17,  2.64803950e-16,  1.00000000e+00]]))"
+ },
+ "monoclinic_c_axis_z.auto.summary": {
+  "ibrav": 13,
+  "celldm": {
+   "celldm(1)": 9.63760323559143,
+   "celldm(2)": 0.9215686274509801,
+   "celldm(3)": 0.6666666666666666,
+   "celldm(4)": 0.2249510543438648
+  },
+  "M": [
+   [
+    -1,
+    0,
+    0
+   ],
+   [
+    0,
+    0,
+    -1
+   ],
+   [
+    0,
+    -1,
+    0
+   ]
+  ],
+  "is_identity": false,
+  "deviation_below_1e-9": true,
+  "orientation": "kept",
+  "qe_structure": {
+   "formula": "TiB",
+   "lattice_matrix": [
+    [
+     2.5500000000000003,
+     0.0,
+     -1.7
+    ],
+    [
+     1.0572699554161644,
+     4.579539304490605,
+     0.0
+    ],
+    [
+     2.5500000000000003,
+     0.0,
+     1.7
+    ]
+   ],
+   "abc": [
+    3.064718584144391,
+    4.699999999999999,
+    3.064718584144391
+   ],
+   "angles": [
+    79.21229103441529,
+    67.38013505195957,
+    79.21229103441529
+   ],
+   "species": [
+    "Ti",
+    "Ti",
+    "B",
+    "B"
+   ],
+   "frac_coords": [
+    [
+     0.1,
+     0.7,
+     0.1
+    ],
+    [
+     0.9,
+     0.3,
+     0.9
+    ],
+    [
+     0.35,
+     0.2,
+     0.35
+    ],
+    [
+     0.65,
+     0.8,
+     0.65
+    ]
+   ]
+  }
+ },
+ "monoclinic_c_axis_z.idempotent": true,
+ "monoclinic_c_axis_z.same_crystal_rotated": true,
+ "monoclinic_c_arbitrary.auto": {
+  "return": "QECell(ibrav=13, celldm={'celldm(1)': 9.63760323559143, 'celldm(2)': 0.9215686274509801, 'celldm(3)': 0.6666666666666666, 'celldm(4)': -0.2249510543438648}, M=array([[ 1,  0,  0],\n       [ 0,  0, -1],\n       [ 0,  1,  0]]), structure=Structure Summary\nLattice\n    abc : 3.064718584144391 4.699999999999999 3.064718584144391\n angles : 100.78770896558473 67.38013505195957 100.78770896558473\n volume : 39.70460576993355\n      A : 2.5500000000000003 0.0 -1.7\n      B : -1.0572699554161644 4.579539304490605 0.0\n      C : 2.5500000000000003 0.0 1.7\n    pbc : True True True\nPeriodicSite: Ti (3.85, 3.206, 0.0) [0.9, 0.7, 0.9]\nPeriodicSite: Ti (0.1928, 1.374, 1.943e-16) [0.1, 0.3, 0.1]\nPeriodicSite: B (3.104, 0.9159, 0.0) [0.65, 0.2, 0.65]\nPeriodicSite: B (0.9392, 3.664, 0.0) [0.35, 0.8, 0.35], input_structure=Structure Summary\nLattice\n    abc : 3.064718584144391 3.064718584144391 4.699999999999999\n angles : 79.21229103441529 79.21229103441529 67.38013505195957\n volume : 39.704605769933536\n      A : -2.8203527933946546 0.48858227790395514 1.0951700683040746\n      B : -2.0518633011459366 -1.995735331876787 -1.0951700683040746\n      C : -0.13819887834559114 -3.13089766222552 3.5026248584018793\n    pbc : True True True\nPeriodicSite: Ti (-4.426, -2.296, 1.051) [0.9, 0.9, 0.3]\nPeriodicSite: Ti (-0.584, -2.342, 2.452) [0.1, 0.1, 0.7]\nPeriodicSite: B (-3.277, -3.484, 2.802) [0.65, 0.65, 0.8]\nPeriodicSite: B (-1.733, -1.154, 0.7005) [0.35, 0.35, 0.2], deviation=1.1447154656043462e-16, rotation=array([[-9.55336489e-01, -2.95520207e-01, -3.76390677e-17],\n       [-1.90379344e-01,  6.15444664e-01, -7.64842187e-01],\n       [ 2.26026321e-01, -7.30681650e-01, -6.44217687e-01]]))"
+ },
+ "monoclinic_c_arbitrary.auto.summary": {
   "ibrav": 13,
   "celldm": {
    "celldm(1)": 9.63760323559143,
@@ -1779,6 +2131,7 @@
   ],
   "is_identity": false,
   "deviation_below_1e-9": true,
+  "orientation": "rotated",
   "qe_structure": {
    "formula": "TiB",
    "lattice_matrix": [
@@ -1838,165 +2191,8 @@
    ]
   }
  },
- "monoclinic_c_primitive.idempotent": true,
- "monoclinic_c_primitive.same_crystal_rotated": true,
- "orthorhombic_a_primitive.auto": {
-  "return": "QECell(ibrav=91, celldm={'celldm(1)': 5.858150986339888, 'celldm(2)': 1.4193548387096775, 'celldm(3)': 1.7096774193548385}, M=array([[1, 0, 0],\n       [0, 1, 0],\n       [0, 0, 1]]), structure=Structure Summary\nLattice\n    abc : 3.1 3.444198019858905 3.444198019858905\n angles : 100.60185303305137 90.0 90.0\n volume : 36.146\n      A : 3.1 0.0 0.0\n      B : 0.0 2.2 -2.65\n      C : 0.0 2.2 2.65\n    pbc : True True True\nPeriodicSite: B (2.17, 1.76, -1.59) [0.7, 0.7, 0.1]\nPeriodicSite: Ti (0.0, 0.0, 0.0) [0.0, 0.0, 0.0], input_structure=Structure Summary\nLattice\n    abc : 3.1 3.444198019858905 3.444198019858905\n angles : 100.60185303305137 90.0 90.0\n volume : 36.146\n      A : -3.1 0.0 -1.8982025386783975e-16\n      B : -3.5378698292886e-16 -2.2 -2.65\n      C : -3.5378698292886e-16 -2.2 2.65\n    pbc : True True True\nPeriodicSite: B (-2.17, -1.76, -1.59) [0.7, 0.7, 0.1]\nPeriodicSite: Ti (0.0, 0.0, 0.0) [0.0, 0.0, 0.0], deviation=1.4633523365420948e-16, rotation=array([[-1.00000000e+00,  1.30917662e-32, -6.12323400e-17],\n       [-8.21524914e-33, -1.00000000e+00, -1.82037483e-16],\n       [-6.12323400e-17, -1.24124591e-16,  1.00000000e+00]]))"
- },
- "orthorhombic_a_primitive.auto.summary": {
-  "ibrav": 91,
-  "celldm": {
-   "celldm(1)": 5.858150986339888,
-   "celldm(2)": 1.4193548387096775,
-   "celldm(3)": 1.7096774193548385
-  },
-  "M": [
-   [
-    1,
-    0,
-    0
-   ],
-   [
-    0,
-    1,
-    0
-   ],
-   [
-    0,
-    0,
-    1
-   ]
-  ],
-  "is_identity": true,
-  "deviation_below_1e-9": true,
-  "qe_structure": {
-   "formula": "TiB",
-   "lattice_matrix": [
-    [
-     3.1,
-     0.0,
-     0.0
-    ],
-    [
-     0.0,
-     2.2,
-     -2.65
-    ],
-    [
-     0.0,
-     2.2,
-     2.65
-    ]
-   ],
-   "abc": [
-    3.1,
-    3.444198019858905,
-    3.444198019858905
-   ],
-   "angles": [
-    100.60185303305137,
-    90.0,
-    90.0
-   ],
-   "species": [
-    "B",
-    "Ti"
-   ],
-   "frac_coords": [
-    [
-     0.7,
-     0.7,
-     0.1
-    ],
-    [
-     0.0,
-     0.0,
-     0.0
-    ]
-   ]
-  }
- },
- "orthorhombic_a_primitive.idempotent": true,
- "orthorhombic_a_primitive.same_crystal_rotated": true,
- "monoclinic_p.auto": {
-  "return": "QECell(ibrav=-12, celldm={'celldm(1)': 6.236096211265043, 'celldm(2)': 1.2424242424242422, 'celldm(3)': 1.6969696969696968, 'celldm(5)': -0.13917310096006535}, M=array([[1, 0, 0],\n       [0, 1, 0],\n       [0, 0, 1]]), structure=Structure Summary\nLattice\n    abc : 3.3000000000000003 4.1 5.6000000000000005\n angles : 90.0 98.0 90.0\n volume : 75.0306310324113\n      A : 3.3000000000000003 0.0 0.0\n      B : 0.0 4.1 0.0\n      C : -0.779369365376366 0.0 5.545501184952794\n    pbc : True True True\nPeriodicSite: Nb (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (0.4444, 0.82, 3.882) [0.3, 0.2, 0.7], input_structure=Structure Summary\nLattice\n    abc : 3.3000000000000003 4.1 5.6\n angles : 90.0 98.0 90.0\n volume : 75.03063103241129\n      A : 3.267884626847182 0.0 -0.45927123316821566\n      B : 6.593302863674208e-16 4.1 2.5105259382520737e-16\n      C : 0.0 0.0 5.6\n    pbc : True True True\nPeriodicSite: Nb (0.0, 0.0, 0.0) [0.0, 0.0, 0.0]\nPeriodicSite: B (0.9804, 0.82, 3.782) [0.3, 0.2, 0.7], deviation=3.994212236060037e-16, rotation=array([[ 9.90268069e-01,  8.52189463e-18, -1.39173101e-01],\n       [ 0.00000000e+00,  1.00000000e+00,  6.12323400e-17],\n       [ 1.39173101e-01, -6.06364310e-17,  9.90268069e-01]]))"
- },
- "monoclinic_p.auto.summary": {
-  "ibrav": -12,
-  "celldm": {
-   "celldm(1)": 6.236096211265043,
-   "celldm(2)": 1.2424242424242422,
-   "celldm(3)": 1.6969696969696968,
-   "celldm(5)": -0.13917310096006535
-  },
-  "M": [
-   [
-    1,
-    0,
-    0
-   ],
-   [
-    0,
-    1,
-    0
-   ],
-   [
-    0,
-    0,
-    1
-   ]
-  ],
-  "is_identity": true,
-  "deviation_below_1e-9": true,
-  "qe_structure": {
-   "formula": "NbB",
-   "lattice_matrix": [
-    [
-     3.3000000000000003,
-     0.0,
-     0.0
-    ],
-    [
-     0.0,
-     4.1,
-     0.0
-    ],
-    [
-     -0.779369365376366,
-     0.0,
-     5.545501184952794
-    ]
-   ],
-   "abc": [
-    3.3000000000000003,
-    4.1,
-    5.6000000000000005
-   ],
-   "angles": [
-    90.0,
-    98.0,
-    90.0
-   ],
-   "species": [
-    "Nb",
-    "B"
-   ],
-   "frac_coords": [
-    [
-     0.0,
-     0.0,
-     0.0
-    ],
-    [
-     0.3,
-     0.2,
-     0.7
-    ]
-   ]
-  }
- },
- "monoclinic_p.idempotent": true,
- "monoclinic_p.same_crystal_rotated": true,
+ "monoclinic_c_arbitrary.idempotent": true,
+ "monoclinic_c_arbitrary.same_crystal_rotated": true,
  "near_hex.auto": {
   "exception": "ValueError: The lattice is close to, but not exactly, hexagonal: ibrav = 4 (hexagonal), celldm {'celldm(1)': 5.831695, 'celldm(3)': 1.141931} fits with a deviation of 0.0015 (exact means below 0.0001); it is exactly orthorhombic (ibrav = 9). Choose: 'ibrav': 9 to keep the lattice as it is, 'ibrav': 0 for the cell vectors as they are, or symmetrize to hexagonal with qe_cell(structure, symmetrize=True).structure (QE would otherwise strain the structure; make k-paths from the symmetrized structure)."
  },
@@ -2025,6 +2221,7 @@
   ],
   "is_identity": true,
   "deviation_below_1e-9": false,
+  "orientation": "rotated",
   "qe_structure": {
    "formula": "Mg",
    "lattice_matrix": [
@@ -2097,6 +2294,7 @@
    ],
    "is_identity": true,
    "deviation_below_1e-9": true,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "Mg",
     "lattice_matrix": [
@@ -2165,6 +2363,7 @@
    ],
    "is_identity": true,
    "deviation_below_1e-9": true,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "LaBi3",
     "lattice_matrix": [
@@ -2251,6 +2450,7 @@
    ],
    "is_identity": true,
    "deviation_below_1e-9": false,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "MgB2",
     "lattice_matrix": [
@@ -2315,11 +2515,11 @@
    "M": [
     [
      1,
-     -1,
+     0,
      0
     ],
     [
-     0,
+     -1,
      1,
      0
     ],
@@ -2331,6 +2531,7 @@
    ],
    "is_identity": false,
    "deviation_below_1e-9": false,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "MgB2",
     "lattice_matrix": [
@@ -2372,13 +2573,13 @@
       0.0
      ],
      [
-      0.3333333333,
       0.6666666667,
+      0.3333333333,
       0.5
      ],
      [
-      0.6666666667,
       0.3333333333,
+      0.6666666667,
       0.5
      ]
     ]
@@ -2411,6 +2612,7 @@
    ],
    "is_identity": true,
    "deviation_below_1e-9": true,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "MgB2",
     "lattice_matrix": [
@@ -2491,6 +2693,7 @@
    ],
    "is_identity": true,
    "deviation_below_1e-9": false,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "MgB2",
     "lattice_matrix": [
@@ -2551,6 +2754,273 @@
  "explicit.ibrav2_on_bcc": {
   "exception": "ValueError: The lattice of this structure is not ibrav = 2 (closest match deviates by 0.4, tolerance 0.0001). Give celldm explicitly, use qe_cell(structure, {\"ibrav\": 2}, symmetrize=True) to snap the lattice, or use ibrav = 0."
  },
+ "explicit.ibrav-13_on_monoclinic_c": {
+  "return": {
+   "ibrav": -13,
+   "celldm": {
+    "celldm(1)": 9.63760323559143,
+    "celldm(2)": 0.6666666666666666,
+    "celldm(3)": 0.9215686274509801,
+    "celldm(5)": -0.2249510543438648
+   },
+   "M": [
+    [
+     0,
+     -1,
+     0
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "is_identity": false,
+   "deviation_below_1e-9": true,
+   "orientation": "kept",
+   "qe_structure": {
+    "formula": "TiB",
+    "lattice_matrix": [
+     [
+      2.5500000000000003,
+      1.7,
+      0.0
+     ],
+     [
+      -2.5500000000000003,
+      1.7,
+      0.0
+     ],
+     [
+      -1.0572699554161644,
+      0.0,
+      4.579539304490605
+     ]
+    ],
+    "abc": [
+     3.064718584144391,
+     3.064718584144391,
+     4.699999999999999
+    ],
+    "angles": [
+     79.21229103441529,
+     100.78770896558473,
+     112.61986494804044
+    ],
+    "species": [
+     "Ti",
+     "Ti",
+     "B",
+     "B"
+    ],
+    "frac_coords": [
+     [
+      0.1,
+      0.9,
+      0.3
+     ],
+     [
+      0.9,
+      0.1,
+      0.7
+     ],
+     [
+      0.35,
+      0.65,
+      0.8
+     ],
+     [
+      0.65,
+      0.35,
+      0.2
+     ]
+    ]
+   }
+  }
+ },
+ "explicit.ibrav13_on_monoclinic_c": {
+  "return": {
+   "ibrav": 13,
+   "celldm": {
+    "celldm(1)": 9.63760323559143,
+    "celldm(2)": 0.9215686274509801,
+    "celldm(3)": 0.6666666666666666,
+    "celldm(4)": -0.2249510543438648
+   },
+   "M": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     0,
+     1,
+     0
+    ]
+   ],
+   "is_identity": false,
+   "deviation_below_1e-9": true,
+   "orientation": "rotated",
+   "qe_structure": {
+    "formula": "TiB",
+    "lattice_matrix": [
+     [
+      2.5500000000000003,
+      0.0,
+      -1.7
+     ],
+     [
+      -1.0572699554161644,
+      4.579539304490605,
+      0.0
+     ],
+     [
+      2.5500000000000003,
+      0.0,
+      1.7
+     ]
+    ],
+    "abc": [
+     3.064718584144391,
+     4.699999999999999,
+     3.064718584144391
+    ],
+    "angles": [
+     100.78770896558473,
+     67.38013505195957,
+     100.78770896558473
+    ],
+    "species": [
+     "Ti",
+     "Ti",
+     "B",
+     "B"
+    ],
+    "frac_coords": [
+     [
+      0.9,
+      0.7,
+      0.9
+     ],
+     [
+      0.1,
+      0.3,
+      0.1
+     ],
+     [
+      0.65,
+      0.2,
+      0.65
+     ],
+     [
+      0.35,
+      0.8,
+      0.35
+     ]
+    ]
+   }
+  }
+ },
+ "explicit.ibrav13_on_monoclinic_c_axis_z": {
+  "return": {
+   "ibrav": 13,
+   "celldm": {
+    "celldm(1)": 9.63760323559143,
+    "celldm(2)": 0.9215686274509801,
+    "celldm(3)": 0.6666666666666666,
+    "celldm(4)": 0.2249510543438648
+   },
+   "M": [
+    [
+     -1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     -1
+    ],
+    [
+     0,
+     -1,
+     0
+    ]
+   ],
+   "is_identity": false,
+   "deviation_below_1e-9": true,
+   "orientation": "kept",
+   "qe_structure": {
+    "formula": "TiB",
+    "lattice_matrix": [
+     [
+      2.5500000000000003,
+      0.0,
+      -1.7
+     ],
+     [
+      1.0572699554161644,
+      4.579539304490605,
+      0.0
+     ],
+     [
+      2.5500000000000003,
+      0.0,
+      1.7
+     ]
+    ],
+    "abc": [
+     3.064718584144391,
+     4.699999999999999,
+     3.064718584144391
+    ],
+    "angles": [
+     79.21229103441529,
+     67.38013505195957,
+     79.21229103441529
+    ],
+    "species": [
+     "Ti",
+     "Ti",
+     "B",
+     "B"
+    ],
+    "frac_coords": [
+     [
+      0.1,
+      0.7,
+      0.1
+     ],
+     [
+      0.9,
+      0.3,
+      0.9
+     ],
+     [
+      0.35,
+      0.2,
+      0.35
+     ],
+     [
+      0.65,
+      0.8,
+      0.65
+     ]
+    ]
+   }
+  }
+ },
  "explicit.ibrav0": {
   "return": {
    "ibrav": 0,
@@ -2574,6 +3044,7 @@
    ],
    "is_identity": true,
    "deviation_below_1e-9": true,
+   "orientation": "kept",
    "qe_structure": {
     "formula": "MgB2",
     "lattice_matrix": [
@@ -2715,13 +3186,13 @@
    0.0
   ],
   [
-   0.3333333333333333,
    0.6666666666666666,
+   0.3333333333333333,
    0.5
   ],
   [
-   0.6666666666666666,
    0.33333333333333326,
+   0.6666666666666666,
    0.5
   ]
  ],
@@ -2747,8 +3218,8 @@
     3
    ],
    [
-    0,
     1,
+    0,
     1
    ]
   ]

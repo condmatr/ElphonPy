@@ -31,7 +31,7 @@ _SR3 = 1.732050807569
 IBRAVS = (1, 2, 3, -3, 4, 5, -5, 6, 7, 8, 9, -9, 91, 10, 11, 12, -12, 13, -13, 14)
 
 # Lattice families, highest symmetry first (holohedry orders 48, 24, 16, 12, 8, 4, 2).
-# Within a family the order is the preference when more than one variant fits.
+# Within a family the order breaks the ties left by the orientation and basis rules of _Fits.best.
 FAMILIES = (
     ('cubic', (1, 2, 3, -3)),
     ('hexagonal', (4,)),
@@ -55,6 +55,7 @@ CELLDM_USED = {1: (1,), 2: (1,), 3: (1,), -3: (1,), 4: (1, 3), 5: (1, 4), -5: (1
 # (not each candidate vector's own length) keeps long, skewed bases from "nearly" fitting.
 EXACT_TOL = 1e-4   # counts as exactly this lattice (~5e-5 relative length, ~0.006 deg: CIF rounding)
 NEAR_TOL = 5e-3    # "close to" this lattice (~0.25 % length, ~0.3 deg): an error unless exact
+ROTATION_TOL = 1e-3  # largest |R - I| entry for "QE keeps the structure's orientation" (~0.06 deg)
 
 
 # --------------------------------------------------------------------------------------------
@@ -362,12 +363,22 @@ class _Fit:
 class _Fits:
     """Fits of several ibravs over all candidate bases, as flat arrays."""
 
-    def __init__(self, ibrav, M, celldm, deviation, rank, short):
+    def __init__(self, ibrav, M, celldm, deviation, rank, short, matrix, ops):
         self.ibrav, self.M, self.celldm, self.deviation = ibrav, M, celldm, deviation
-        self.rank, self.short = rank, short
+        self.rank, self.short, self.matrix, self.ops = rank, short, matrix, ops
 
     def best(self, tol, short_only=False):
-        """Within tol: identity first, then preference rank, then smallest change of basis."""
+        """
+        Within tol, in this order:
+        1. QE's crystal where the structure is: the rotation R from the structure's Cartesian frame
+           to QE's is the identity or one of the crystal's own point-group operations, so Cartesian
+           output (forces, stress, eigenvectors) is in the structure's frame. This is what picks
+           ibrav -13 over 13 for a monoclinic cell with its unique axis along y;
+        2. no change of basis (M = identity);
+        3. R exactly the identity;
+        4. preference rank (the order of `ibravs`);
+        5. smallest change of basis, then a fixed order of M.
+        """
         ok = np.nonzero((self.deviation <= tol) & (self.short | (not short_only)))[0]
         if len(ok) == 0:
             return None
@@ -375,9 +386,23 @@ class _Fits:
         eye = np.eye(3, dtype=np.int64)
         not_identity = ~np.all(M == eye, axis=(1, 2))
         change = np.abs(M - eye).sum(axis=(1, 2))
+        rot_tol = max(ROTATION_TOL, tol)
+        R = self._rotations(ok)
+        rotated = np.abs(R - np.eye(3)).max(axis=(1, 2)) > rot_tol
+        moved = np.abs(R[:, None] - self.ops[None]).max(axis=(2, 3)).min(axis=1) > rot_tol
         keys = [M[:, 2, 2], M[:, 2, 1], M[:, 2, 0], M[:, 1, 2], M[:, 1, 1], M[:, 1, 0],
-                M[:, 0, 2], M[:, 0, 1], M[:, 0, 0], change, self.rank[ok], not_identity]
+                M[:, 0, 2], M[:, 0, 1], M[:, 0, 0], change, self.rank[ok], rotated, not_identity, moved]
         return self._fit(ok[np.lexsort(keys)[0]])
+
+    def _rotations(self, idx):
+        """Rotation R (v_QE = R v) of each fit in idx."""
+        R = np.empty((len(idx), 3, 3))
+        for ibrav in np.unique(self.ibrav[idx]):
+            sel = self.ibrav[idx] == ibrav
+            k = idx[sel]
+            A = _latgen_array(int(ibrav), np.asarray(self.celldm)[k]) * BOHR_TO_ANGSTROM
+            R[sel] = _rotations(self.M[k] @ self.matrix, A)
+        return R
 
     def closest(self, short_only=False):
         dev = np.where(self.short, self.deviation, np.inf) if short_only else self.deviation
@@ -389,11 +414,12 @@ class _Fits:
         return _Fit(int(self.ibrav[k]), self.M[k].copy(), np.array(self.celldm[k]), float(self.deviation[k]))
 
 
-def _fits(matrix, ibravs, celldm=None, shape_only=False):
+def _fits(matrix, ibravs, celldm=None, shape_only=False, ops=None):
     """
     Fit each ibrav in `ibravs` (in order of preference) to the lattice `matrix` (rows, angstrom),
     over all candidate changes of basis. With celldm given the QE lattice is fixed and only the
-    basis is searched; shape_only compares metrics scaled to equal volume.
+    basis is searched; shape_only compares metrics scaled to equal volume. ops: the crystal's
+    Cartesian point-group rotations (default: the identity only), for _Fits.best.
     """
     matrix = np.ascontiguousarray(matrix, dtype=float)
     Ms, Gc, detM, short = _candidates(matrix.tobytes())
@@ -419,7 +445,7 @@ def _fits(matrix, ibravs, celldm=None, shape_only=False):
         parts.append((np.full(keep.sum(), ibrav), Ms[keep] * sign[keep, None, None],
                       np.asarray(cd)[keep], dev[keep], np.full(keep.sum(), rank), short[keep]))
     cat = [np.concatenate([p[i] for p in parts]) for i in range(6)]
-    return _Fits(*cat)
+    return _Fits(*cat, matrix=matrix, ops=np.eye(3)[None] if ops is None else ops)
 
 
 # --------------------------------------------------------------------------------------------
@@ -545,12 +571,27 @@ def _system_ibrav_celldm(system):
     return ibrav, None, []
 
 
-def _rotation(M, user_matrix, qe_matrix):
-    """R with qe_matrix.T = R @ (M @ user_matrix).T, made exactly orthogonal."""
-    B = (M @ user_matrix).T
-    R = qe_matrix.T @ np.linalg.inv(B)
+def _point_group(structure, symprec=1e-3):
+    """The crystal's point-group rotations in Cartesian coordinates (at least the identity)."""
+    try:
+        from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
+        ops = SpacegroupAnalyzer(structure, symprec=symprec).get_symmetry_operations(cartesian=True)
+        rots = np.array([op.rotation_matrix for op in ops], dtype=float).reshape(-1, 3, 3)
+    except Exception:  # e.g. a disordered structure: only "no rotation" then counts
+        rots = np.empty((0, 3, 3))
+    return np.concatenate([np.eye(3)[None], rots])
+
+
+def _rotations(B, A):
+    """R (K, 3, 3) with A[k].T = R[k] @ B[k].T (bases as rows), made exactly orthogonal."""
+    R = np.swapaxes(A, -1, -2) @ np.linalg.inv(np.swapaxes(B, -1, -2))
     u, _, vt = np.linalg.svd(R)
     return u @ vt
+
+
+def _rotation(M, user_matrix, qe_matrix):
+    """R with qe_matrix.T = R @ (M @ user_matrix).T, made exactly orthogonal."""
+    return _rotations((M @ user_matrix)[None], np.asarray(qe_matrix)[None])[0]
 
 
 def _build(structure, ibrav, celldm_vec, M, deviation):
@@ -580,16 +621,23 @@ def qe_cell(structure, system=None, symmetrize=False, exact_tol=EXACT_TOL, near_
     How `structure` is written to QE: ibrav, celldm, and the basis change to QE's vectors.
 
     The structure's own cell is kept (same atoms, same number of atoms); only its lattice decides
-    the ibrav.
+    the ibrav. The atoms only decide, among equivalent QE settings, which one puts QE's crystal
+    where the structure is (see below).
 
     Args:
         structure (Structure): the crystal.
         system (dict): the &SYSTEM namelist as you would pass it (only ibrav, celldm(i) and
             A, B, C, cosAB, cosAC, cosBC are looked at). Without 'ibrav' the ibrav is detected:
-            the most symmetric Bravais lattice that the lattice matches exactly. ibrav = 0 keeps
+            the most symmetric Bravais lattice that the lattice matches exactly; where several
+            QE settings fit (13 and -13, 12 and -12, 3 and -3, ...) the one that puts the crystal
+            where the structure has it is preferred (QE's vectors are the structure's up to a
+            change of basis and a rotation that is the identity or a symmetry of the crystal), so
+            Cartesian output (forces, stress, eigenvectors) is in the structure's frame; then the
+            one without a change of basis. ibrav = 0 keeps
             the cell as it is. An ibrav without celldm gets celldm from the structure (an error if
             the lattice is not of that type). ibrav with celldm: the given values are used as they
             are and only the basis is matched; a ValueError if the shape does not fit at all.
+            With a given ibrav the basis is chosen the same way.
         symmetrize (bool): accept a lattice that is only close (within near_tol) to the detected
             Bravais lattice and snap it to the ideal one, keeping the volume and the atoms'
             crystal coordinates. Default False: raise a ValueError instead.
@@ -598,9 +646,11 @@ def qe_cell(structure, system=None, symmetrize=False, exact_tol=EXACT_TOL, near_
     Returns:
         QECell. qe_cell(qe_cell(s).structure) gives the same ibrav and celldm with M = identity.
     """
-    # the decision depends only on the lattice and these settings: cache it (generators ask often)
+    # the decision depends only on the crystal and these settings: cache it (generators ask often)
     keys = ('ibrav', 'A', 'B', 'C', 'cosAB', 'cosAC', 'cosBC') + tuple(f'celldm({i})' for i in range(1, 7))
     key = (np.ascontiguousarray(structure.lattice.matrix, dtype=float).tobytes(),
+           tuple(str(sp) for sp in structure.species),
+           np.ascontiguousarray(structure.frac_coords, dtype=float).tobytes(),
            tuple((k, float((system or {})[k])) for k in keys if k in (system or {})),
            bool(symmetrize), float(exact_tol), float(near_tol))
     if key in _DECISIONS:
@@ -632,9 +682,10 @@ def _qe_cell(structure, system, symmetrize, exact_tol, near_tol):
 
     if ibrav is not None and ibrav not in IBRAVS:
         raise ValueError(f'ibrav = {ibrav} is not a QE Bravais lattice (0 or one of {IBRAVS})')
+    ops = _point_group(structure)
 
     if ibrav is not None and celldm_vec is not None:
-        fits = _fits(matrix, [ibrav], celldm=celldm_vec, shape_only=True)
+        fits = _fits(matrix, [ibrav], celldm=celldm_vec, shape_only=True, ops=ops)
         best = fits.best(near_tol)
         if best is None:
             closest = fits.closest().deviation if fits.closest() else float('inf')
@@ -648,7 +699,7 @@ def _qe_cell(structure, system, symmetrize, exact_tol, near_tol):
         return _build(structure, ibrav, celldm_vec, best.M, dev)
 
     if ibrav is not None:
-        fits = _fits(matrix, [ibrav])
+        fits = _fits(matrix, [ibrav], ops=ops)
         best = fits.best(exact_tol)
         if best is None:
             near = fits.best(near_tol, short_only=True)
@@ -664,7 +715,7 @@ def _qe_cell(structure, system, symmetrize, exact_tol, near_tol):
 
     # detection
     for family, members in FAMILIES:
-        fits = _fits(matrix, members)
+        fits = _fits(matrix, members, ops=ops)
         best = fits.best(exact_tol)
         if best is not None:
             return _build(structure, best.ibrav, best.celldm, best.M, best.deviation)
@@ -676,7 +727,7 @@ def _qe_cell(structure, system, symmetrize, exact_tol, near_tol):
             return _build(structure, near.ibrav, _keep_volume(near, matrix), near.M, near.deviation)
         exact = None
         for _, lower in FAMILIES[[f for f, _ in FAMILIES].index(family) + 1:]:
-            exact = _fits(matrix, lower).best(exact_tol)
+            exact = _fits(matrix, lower, ops=ops).best(exact_tol)
             if exact is not None:
                 break
         raise ValueError(

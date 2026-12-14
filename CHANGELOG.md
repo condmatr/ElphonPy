@@ -43,6 +43,14 @@ Otherwise:
   converted. A lattice that is only close to a Bravais lattice raises a
   `ValueError` listing the options (`symmetrize=True` in `cell.qe_cell` snaps
   it). `ibrav = 0` inputs are unchanged.
+  Where several QE settings fit (13 and -13, 12 and -12, 3 and -3, or
+  several bases for one ibrav), the one that puts QE's crystal where the
+  structure has it is chosen: QE's vectors are the structure's up to a change
+  of basis and a rotation that is either none or a symmetry of the crystal.
+  Forces, stress tensors and Cartesian eigenvectors then come out in the
+  structure's frame. A monoclinic cell with its unique axis along y (the usual
+  setting) gets `ibrav = -13` or `-12`. `QECell.rotation` gives the rotation
+  where one cannot be avoided (e.g. a cell at an arbitrary orientation).
 - **pseudo_dir** is written relative to the workdir, so a project folder can be
   moved or rsynced as a whole. An explicit `pseudo_dir` in the control dict is
   kept (warning if the files are not there).
@@ -98,6 +106,10 @@ writing anything if a grid is missing.
   the q2r force-constants file header (`read_fc_cell`).
 - `plot_phonons(label=...)` for legends.
 - Regression check: `python tests/regression/check.py` (see `tests/README.md`).
+- QE check of the automatic ibrav: `tests/e2e/basis_change/check.py` runs pw.x, ph.x, q2r.x and
+  matdyn.x on three lattices (skewed bcc, MgB2 with gamma = 60 deg, base-centred monoclinic)
+  with `ibrav = 0` and with elphonpy's ibrav and basis change, and compares energies, stress,
+  forces, bands, an nscf list and phonons (about 30 min on a laptop).
 - End-to-end check: `tests/e2e/nb/run.sh` runs Nb from vc-relax to Tc on a laptop
   (about 35 min) with inputs from elphonpy (see `tests/e2e/nb/README.md`).
 

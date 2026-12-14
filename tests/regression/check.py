@@ -384,11 +384,22 @@ def structure_utils(ctx):
 
 
 
+def qe_cell_orientation(cell):
+    """Where QE's crystal is: 'kept' (no rotation), 'crystal symmetry' or 'rotated'."""
+    from elphonpy.cell import _point_group
+    if np.allclose(cell.rotation, np.eye(3), atol=1e-6):
+        return 'kept'
+    ops = _point_group(cell.input_structure)
+    if np.abs(cell.rotation[None] - ops).max(axis=(1, 2)).min() < 1e-6:
+        return 'crystal symmetry'
+    return 'rotated'
+
+
 def qe_cell_summary(cell):
     """What a QECell decides, in plain data."""
     return {'ibrav': cell.ibrav, 'celldm': cell.celldm, 'M': cell.M,
             'is_identity': cell.is_identity, 'deviation_below_1e-9': bool(cell.deviation < 1e-9),
-            'qe_structure': cell.structure}
+            'orientation': qe_cell_orientation(cell), 'qe_structure': cell.structure}
 
 
 @case
@@ -419,11 +430,21 @@ def qe_cell_lattices(ctx):
     ortho_a = Structure(Lattice.orthorhombic(3.1, 4.4, 5.3), ['Ti', 'Ti', 'B', 'B'],
                         [[0, 0, 0], [0, 0.5, 0.5], [0.3, 0.1, 0.2], [0.3, 0.6, 0.7]]).get_primitive_structure()
     mono_p = Structure(Lattice.monoclinic(3.3, 4.1, 5.6, 98.0), ['Nb', 'B'], [[0, 0, 0], [0.3, 0.2, 0.7]])
+
+    def rotated(s, R):
+        return Structure(Lattice(s.lattice.matrix @ np.asarray(R).T), s.species, s.frac_coords)
+    # mono_c has its unique axis along y (ibrav -13 without rotation); turned 90 deg about x it lies
+    # along z (ibrav 13 without rotation); at an arbitrary orientation every fit needs a rotation
+    c1, s1, c2, s2 = np.cos(0.3), np.sin(0.3), np.cos(0.7), np.sin(0.7)
+    mono_c_axis_z = rotated(mono_c, [[1, 0, 0], [0, 0, -1], [0, 1, 0]])
+    mono_c_arbitrary = rotated(mono_c, np.array([[c1, -s1, 0], [s1, c1, 0], [0, 0, 1]]) @
+                               np.array([[1, 0, 0], [0, c2, -s2], [0, s2, c2]]))
     structs = {'nb': nb_structure(), 'ti_omega': ti_omega_structure(), 'mgb2': mgb2_structure(),
                'mgb2_gamma60': hex60, 'labi3': labi3_structure(), 'triclinic': triclinic_structure(),
                'bcc_conventional': bcc_conv, 'fcc_primitive': fcc_prim, 'bi_rhombohedral': bi_rhombo,
                'monoclinic_c_primitive': mono_c, 'orthorhombic_a_primitive': ortho_a,
-               'monoclinic_p': mono_p}
+               'monoclinic_p': mono_p, 'monoclinic_c_axis_z': mono_c_axis_z,
+               'monoclinic_c_arbitrary': mono_c_arbitrary}
     for name, s in structs.items():
         cell = ctx.call(f'{name}.auto', qe_cell, s)
         if cell is not None:
@@ -454,6 +475,9 @@ def qe_cell_lattices(ctx):
                 'ibrav4_strained_celldm': (structs['mgb2'], {'ibrav': 4, 'celldm(1)': 1.02 * a / BOHR_TO_ANGSTROM, 'celldm(3)': c / a}),
                 'ibrav4_wrong_shape': (structs['mgb2'], {'ibrav': 4, 'celldm(1)': 6.0, 'celldm(3)': 3.0}),
                 'ibrav2_on_bcc': (structs['nb'], {'ibrav': 2}),
+                'ibrav-13_on_monoclinic_c': (mono_c, {'ibrav': -13}),
+                'ibrav13_on_monoclinic_c': (mono_c, {'ibrav': 13}),
+                'ibrav13_on_monoclinic_c_axis_z': (mono_c_axis_z, {'ibrav': 13}),
                 'ibrav0': (structs['mgb2'], {'ibrav': 0}),
                 'celldm_without_ibrav': (structs['mgb2'], {'celldm(1)': 5.0}),
                 'ibrav_99': (structs['mgb2'], {'ibrav': 99})}
