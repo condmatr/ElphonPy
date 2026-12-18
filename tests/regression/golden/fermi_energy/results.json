@@ -1,0 +1,29 @@
+{
+ "metal": {
+  "return": 17.1234
+ },
+ "relax_three_steps": {
+  "return": 17.1001
+ },
+ "fermi_dirac_header": {
+  "return": 12.5
+ },
+ "negative": {
+  "return": -3.21
+ },
+ "insulator_homo_lumo": {
+  "return": 6.2345
+ },
+ "insulator_homo": {
+  "return": 6.2345
+ },
+ "two_fermi_energies": {
+  "exception": "ValueError: two_fermi_energies.out gives two Fermi energies (spin up 9.8765 eV, spin down 9.5432 eV; fixed total magnetization); choose one."
+ },
+ "bands_run": {
+  "exception": "ValueError: No Fermi energy (or highest occupied level) found in bands_run.out."
+ },
+ "missing_file": {
+  "exception": "FileNotFoundError: [Errno 2] No such file or directory: 'nope.out'"
+ }
+}

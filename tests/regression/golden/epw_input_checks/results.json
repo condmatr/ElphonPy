@@ -1,0 +1,23 @@
+{
+ "wdata.string_value": {
+  "return": [
+   "wdata(1) = 'bands_plot_format = gnuplot'",
+   "wdata(2) = 'guiding_centres = .TRUE.'"
+  ]
+ },
+ "missing_grid": {
+  "exception": "ValueError: param_dict_epw['kq_grids'] is missing ['q_fine']; it needs ['k_coarse', 'q_coarse', 'k_fine', 'q_fine']."
+ },
+ "missing_grid.workdir_created": false,
+ "unknown_grid": {
+  "return": null
+ },
+ "unknown_grid.warnings": [
+  "param_dict_epw['kq_grids'] entries ['kfine'] are not used; the grids read are ['k_coarse', 'q_coarse', 'k_fine', 'q_fine']."
+ ],
+ "unknown_grid.files": [
+  "Nb_epw_wann_coarse.in",
+  "Nb_nscf.in",
+  "Nb_scf.in"
+ ]
+}

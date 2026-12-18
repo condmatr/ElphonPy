@@ -1,106 +1,87 @@
+import logging
 import os
-import subprocess
+import warnings
 import re
-import shutil
-import json
 import numpy as np
 import math
 from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-from pymatgen.core.structure import IStructure
-from elphonpy.pseudo import get_pseudos
-from collections import defaultdict
+from elphonpy.pseudo import input_pseudos
+from elphonpy.cell import qe_cell, EXACT_TOL
 from monty.io import zopen
-from monty.re import regrep
 from pymatgen.core.lattice import Lattice
 from pymatgen.core.periodic_table import Element
 from pymatgen.core.structure import Structure
 from pymatgen.util.io_utils import clean_lines
+
+logger = logging.getLogger(__name__)
 
 # A portion of these functions were adapted from pymatgen.io.pwscf, whose author is Shyue Ping Ong. 
 
 def angs_to_bohr(lattice_param):
     return lattice_param*1.88973
 
-def get_ibrav_celldm(structure, get_primitive=True):
+def get_ibrav_celldm(structure, get_primitive=False):
     """
-    Return the QE ibrav parameter for the space group of the system and define necessary lattice parameters in bohr radii to interface with QE
-    (NOTE: User may need to define ibrav themselves if crystal system is not included in these options/weird structure)
+    QE ibrav and celldm(1)-(6) (celldm(1) in bohr) for the structure's own lattice, as the input
+    generators write them when 'ibrav' is not given. See elphonpy.cell.qe_cell for details, the
+    change of basis and the structure in QE's basis.
 
     Args:
         structure (Pymatgen Structure or IStructure): Input structure.
-        get_primitive (bool): Whether to represent structure as primitive into function.
-        
+        get_primitive (bool): reduce the structure to its primitive cell first (default False:
+            the generators keep your cell).
+
     Returns:
-        ibrav_celldm_dictionary (dict): Dictionary containing ibrav and necessary celldm parameters for QE input files.
+        dict: {'ibrav': ..., 'celldm(1)': ..., ...}. Raises ValueError if the lattice is close to,
+        but not exactly, a Bravais lattice (see qe_cell).
     """
+    if get_primitive:
+        structure = SpacegroupAnalyzer(structure).find_primitive()
+    return qe_cell(structure).system
 
-    sga = SpacegroupAnalyzer(structure)
-    
-    if get_primitive == True:
-        structure = sga.find_primitive()
-        
-    crys_sys = sga.get_crystal_system()
-    sg_sym = sga.get_space_group_symbol()
-    lat = structure.lattice
-    dict_ = dict()
-    print("Trying ibrav identification: System = ", crys_sys, sg_sym[0])
 
-    if crys_sys == 'cubic' and sg_sym[0] == 'P':
-        dict_ = {'ibrav':1,
-                 'celldm(1)':angs_to_bohr(lat.a)
-                }
+_CELLDM_KEYS = ('A', 'B', 'C', 'cosAB', 'cosAC', 'cosBC')
+_CARTESIAN_KEYS = ('angle1', 'angle2', 'efield_cart')
 
-    elif crys_sys == 'cubic' and sg_sym[0] == 'F':
-        a = 2 * np.abs(lat.matrix[0][0])
-        dict_ = {'ibrav':2,
-                 'celldm(1)':angs_to_bohr(a)
-                }
 
-    elif crys_sys == 'cubic' and sg_sym[0] == 'I':
-        a = 2 * np.abs(lat.matrix[0][0])
-        dict_ = {'ibrav':3,
-                 'celldm(1)':angs_to_bohr(a)
-                }
+def resolve_cell(structure, param_dict):
+    """
+    elphonpy.cell.QECell for a generator's param_dict (its 'system' section decides: no 'ibrav'
+    means automatic). Warns when explicit celldm do not match the structure's lattice, and when
+    Cartesian inputs (angle1/angle2, efield_cart) meet a rotated QE frame.
+    """
+    system = param_dict.get('system', {})
+    cell = qe_cell(structure, system)
+    explicit = any(k.startswith('celldm(') or k in _CELLDM_KEYS for k in system)
+    if cell.ibrav != 0 and explicit and cell.deviation > EXACT_TOL:
+        warnings.warn(f"The celldm given with ibrav = {cell.ibrav} describe a lattice that differs from the "
+                      f"structure's (largest metric deviation {cell.deviation:.2g}). QE uses the celldm; "
+                      "atomic positions are written in crystal coordinates of that lattice.", stacklevel=3)
+    if not np.allclose(cell.rotation, np.eye(3), atol=1e-8):
+        cart = sorted({k for sec in param_dict.values() if isinstance(sec, dict) for k in sec
+                       if k.split('(')[0] in _CARTESIAN_KEYS})
+        if cart:
+            warnings.warn(f"QE's axes for ibrav = {cell.ibrav} are rotated with respect to your structure's, "
+                          f"so the Cartesian input(s) {cart} refer to rotated directions.", stacklevel=3)
+    logger.info('Cell: ibrav = %s %s, basis change M = %s', cell.ibrav, cell.celldm, cell.M.tolist())
+    return cell
 
-    elif crys_sys == 'hexagonal':
-        dict_ = {'ibrav':4,
-                 'celldm(1)':angs_to_bohr(lat.a),
-                 'celldm(3)':lat.c/lat.a
-                }
 
-    elif crys_sys == 'tetragonal' and sg_sym[0] == 'P':
-        dict_ = {'ibrav':6,
-                 'celldm(1)':angs_to_bohr(lat.a),
-                 'celldm(3)':lat.c/lat.a
-                }
-    
-    elif crys_sys == 'tetragonal' and sg_sym[0] == 'I':
-        dict_ = {'ibrav':7,
-                 'celldm(1)':angs_to_bohr(lat.a),
-                 'celldm(3)':lat.c/lat.a
-                }
-    
-    elif crys_sys == 'trigonal' and sg_sym[0] == 'P':
-        dict_ = {'ibrav':4,
-                 'celldm(1)':angs_to_bohr(lat.a),
-                 'celldm(3)':lat.c/lat.a
-                }
+def system_for_qe(system, cell):
+    """Copy of the &SYSTEM dict with ibrav and celldm filled in from `cell` where not given."""
+    out = dict(system)
+    if 'ibrav' not in out:
+        out.update(cell.system)
+    elif cell.ibrav != 0 and not any(k.startswith('celldm(') or k in _CELLDM_KEYS for k in out):
+        out.update(cell.celldm)
+    return out
 
-    elif crys_sys == 'triclinic':
-        angles = lat.angles
-        dict_ = {'ibrav':14,
-                 'celldm(1)':angs_to_bohr(lat.a),
-                 'celldm(2)': lat.b/lat.a,
-                 'celldm(3)': lat.c/lat.a,
-                 'celldm(4)': np.cos(angles[0]*(np.pi/180)),
-                 'celldm(5)': np.cos(angles[0]*(np.pi/180)),
-                 'celldm(6)': np.cos(angles[0]*(np.pi/180))}
 
-    else:
-        print("Your system's ibrav is not built into the software yet, ibrav is set to 0.")
-        dict_ = {'ibrav':0}
-            
-    return dict_
+def grid_for_qe(cell, grid, shift=(0, 0, 0)):
+    """Monkhorst-Pack grid and shift converted to QE's basis (unchanged when the basis is the same)."""
+    if cell.is_identity:
+        return grid, shift
+    return cell.grid(grid, shift)
 
 
 def get_cell_params(structure):
@@ -294,13 +275,11 @@ class PWInput:
         elif self.kpoints_mode == "gamma":
             pass
     
-        if "ibrav" in self.sections["system"].keys():
-            if self.sections["system"]["ibrav"] != 0:
-                pass
-            if self.sections["system"]["ibrav"] == 0:
-                for line in get_cell_params(self.structure):
-                    out.append(line)
-            return "\n".join(out)
+        # A missing ibrav is written as "ibrav = 0" above, so the cell must be given explicitly.
+        if self.sections["system"].get("ibrav", 0) == 0:
+            out.extend(get_cell_params(self.structure))
+        return "\n".join(out)
+
     def as_dict(self):
         """
         Create a dictionary representation of a PWInput object
@@ -631,18 +610,8 @@ def kpt_res_grid(structure, res):
         raise ValueError("Resolution must be greater than 0.")
     
     i, j, k = structure.lattice.reciprocal_lattice.abc
-    initial_grid = [math.ceil(i/res), math.ceil(j/res), math.ceil(k/res)]
-    
+    kpoint_grid = [math.ceil(i/res), math.ceil(j/res), math.ceil(k/res)]
 
-    sga = SpacegroupAnalyzer(structure)
-    crystal_system = sga.get_crystal_system()
-    #round_odd = ['hexagonal', 'cubic', 'tetragonal']
-    
-    #if crystal_system in round_odd:
-    #    kpoint_grid = [g+1 if g%2 == 0 else g for g in initial_grid]
-    #else:
-    kpoint_grid = initial_grid
-    
     return kpoint_grid
         
 def automatic_kppa(structure, kppa):
@@ -670,7 +639,7 @@ def automatic_kppa(structure, kppa):
     return tuple(num_div)
         
 
-def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=None, workdir='./scf',copy_pseudo=False):
+def scf_input_gen(prefix, structure, pseudos, param_dict, workdir='./scf'):
     
     """
     Prepares input file for QE SCF calculation, writes input file to workdir. 
@@ -678,107 +647,68 @@ def scf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=Non
     Args:
         prefix (str): prefix of input/output files for scf calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict['control'] sets it.
         param_dict  (dict): A dict containing sections for input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
     
-    if workdir != './':
-        try:
-            os.mkdir(workdir)
-        except OSError as error:
-            print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
-        
-    if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
-        celldm_dict = get_ibrav_celldm(structure)
-        pmd['system'].update(celldm_dict)
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd, workdir)
+    cell = resolve_cell(structure, pmd)
     
-    if pmd['system']['ibrav'] == 0:
-        cell_params = get_cell_params(structure)
-    
-    if 'ecutwfc' not in pmd['system'].keys():
-        pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd['system'].keys():
-        pmd['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
 
+    grid, shift = grid_for_qe(cell, pmd['kpoint_grid'], pmd.get('kpoint_shift', (0, 0, 0)))
+    scf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=control,
+                       electrons=pmd['electrons'], system=system_for_qe(pmd['system'], cell), cell=None,
+                       kpoints_grid=grid, kpoints_shift=shift, ions=None)
     
-    scf_calc = PWInput(structure=structure, pseudo=pseudopotentials, control=pmd['control'],
-                       electrons=pmd['electrons'], system=pmd['system'], cell=None,
-                       kpoints_grid=pmd['kpoint_grid'],
-                       kpoints_shift=pmd.get('kpoint_shift', (0, 0, 0)), ions=None)
+    scf_calc.write_file(f'{workdir}/{prefix}_scf.in')
     
-    scf_calc.write_file(f'./{workdir}/{prefix}_scf.in')
-    
-    print(f'SCF input file written to {workdir}')
+    logger.info('SCF input file written to %s', workdir)
 
-def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, rhoe=None, workdir='./nscf', copy_pseudo=False):
+def nscf_input_gen(prefix, structure, pseudos, param_dict, workdir='./nscf'):
     """
     Prepares input file for QE NSCF calculation, writes input file to workdir. 
 
     Args:
         prefix (str): prefix of input/output files for scf calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict['control'] sets it.
         param_dict  (dict): A dict containing sections for input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
-    if workdir != './':
-        try:
-            os.mkdir(workdir)
-        except OSError as error:
-            print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd, workdir)
+    cell = resolve_cell(structure, pmd)
     
-    if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
-        celldm_dict = get_ibrav_celldm(structure)
-        pmd['system'].update(celldm_dict)
-    
-    if pmd['system']['ibrav'] == 0:
-        cell_params = get_cell_params(structure)
-    
-    if 'ecutwfc' not in pmd['system'].keys():
-        pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd['system'].keys():
-        pmd['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
+    system = system_for_qe(pmd['system'], cell)
+    grid, kpoint_shift = grid_for_qe(cell, pmd['kpoint_grid'], pmd.get('kpoint_shift', (0, 0, 0)))
     
     if 'kpoint_mode' in pmd.keys() and pmd['kpoint_mode'] == 'automatic':
-        print('automatic k-points selected')
-        nscf_calc = PWInput(structure=structure, pseudo=pseudopotentials,
-                            control=pmd['control'], electrons=pmd['electrons'],
-                            system=pmd['system'],kpoints_mode=pmd['kpoint_mode'],
-                            kpoints_grid=pmd['kpoint_grid'],
-                            kpoints_shift=pmd.get('kpoint_shift', (0, 0, 0)))
+        nscf_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials,
+                            control=control, electrons=pmd['electrons'],
+                            system=system,kpoints_mode=pmd['kpoint_mode'],
+                            kpoints_grid=grid, kpoints_shift=kpoint_shift)
         nscf_calc.write_file(f'{workdir}/{prefix}_nscf.in')
     
     else:
-        nscf_calc =  PWInput(structure=structure, pseudo=pseudopotentials,
-                             control=pmd['control'], electrons=pmd['electrons'],
-                             system=pmd['system'])
-        nscf_calc.write_file(f'{workdir}/nscf.temp')
-
-        with open(f'{workdir}/nscf.temp', 'r+') as f:
-            temp = f.readlines()
-            for i, line in enumerate(temp):
-                if "K_POINTS" in line:
-                    temp = temp[:i] + temp[i+2:]
-        f.close()
+        nscf_calc =  PWInput(structure=cell.structure, pseudo=pseudopotentials,
+                             control=control, electrons=pmd['electrons'],
+                             system=system)
+        temp = str(nscf_calc).splitlines(keepends=True)
+        for i, line in enumerate(temp):
+            if "K_POINTS" in line:
+                temp = temp[:i] + temp[i+2:]
 
         def dense_k(kg0, kg1, kg2, ks0, ks1, ks2):
 
@@ -791,8 +721,7 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, rhoe=Non
 
             return dense_k, tot
 
-        kpoint_shift = pmd.get('kpoint_shift', (0, 0, 0))
-        dense_k_grid, total_k = dense_k(pmd['kpoint_grid'][0], pmd['kpoint_grid'][1], pmd['kpoint_grid'][2],
+        dense_k_grid, total_k = dense_k(grid[0], grid[1], grid[2],
                                         kpoint_shift[0], kpoint_shift[1], kpoint_shift[2])
 
         with open(f'{workdir}/{prefix}_nscf.in', 'w') as f:
@@ -803,59 +732,38 @@ def nscf_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1, rhoe=Non
             f.write(f'{total_k}\n')
             for i in dense_k_grid:
                 f.write(f'  {i[0]:.8f}  {i[1]:.8f}  {i[2]:.8f}  {1/total_k:.4e}\n')
-        f.close()
     
-    print(f'NSCF input file written to {workdir}')
+    logger.info('NSCF input file written to %s', workdir)
     
-def relax_input_gen(prefix, structure, pseudo_dict, param_dict, multE=1,  rhoe=None, workdir='./relax', copy_pseudo=False):
+def relax_input_gen(prefix, structure, pseudos, param_dict, workdir='./relax'):
     """
     Prepares input file for QE SCF Relax calculation, writes input file to workdir. 
 
     Args:
         prefix (str): prefix of input/output files for scf calculations.
         structure (Pymatgen Structure or IStructure): Input structure.
-        pseudo_dict (dict): A dict of the pseudopotentials to use. Default to None.
+        pseudos (str or list of str): folder holding one .upf file per element, or a list of .upf
+            files; pseudo_dir is written relative to workdir unless param_dict['control'] sets it.
         param_dict  (dict): A dict containing sections for input file ('system','control','electrons','kpoint_grid')
-            and an optional 'kpoint_shift'.
-        multE (float): Multiplier for pseudopotentials ecutwfc, ecutrho if not specified in param_dict.
+            and an optional 'kpoint_shift'. 'system' must contain ecutwfc and ecutrho.
         workdir (str): target directory for writing SCF input file.
-        copy_pseudo (bool): Whether to copy pseudopotentials to current working directory in folder "pseudo".
     """
-    if workdir != './':
-        try:
-            os.makedirs(workdir)
-        except OSError as error:
-            print(error)
+    os.makedirs(workdir, exist_ok=True)
         
     pmd = param_dict
     
-    pseudopotentials, min_ecutwfc, min_ecutrho = get_pseudos(structure, pseudo_dict, copy_pseudo=copy_pseudo)
-    if 'ibrav' not in pmd['system'].keys() and 'celldm(1)' not in pmd['system'].keys():
-        celldm_dict = get_ibrav_celldm(structure)
-        pmd['system'].update(celldm_dict)
-        
-    if pmd['system']['ibrav'] == 0:
-        cell_params = get_cell_params(structure)
+    pseudopotentials, control = input_pseudos(structure, pseudos, pmd, workdir)
+    cell = resolve_cell(structure, pmd)
     
-    if 'ecutwfc' not in pmd['system'].keys():
-        pmd['system'].update({'ecutwfc':min_ecutwfc*multE})
-    if 'ecutrho' not in pmd['system'].keys():
-        pmd['system'].update({'ecutrho':min_ecutrho*multE})
-        if rhoe != None:
-            pmd['system'].update({'ecutrho':min_ecutwfc*multE*rhoe})
     
-    relax_calc = PWInput(structure=structure, pseudo=pseudopotentials, control=pmd['control'],
-                         electrons=pmd['electrons'], system=pmd['system'], cell=pmd['cell'],
-                         kpoints_grid=pmd['kpoint_grid'],
-                         kpoints_shift=pmd.get('kpoint_shift', (0, 0, 0)), ions=pmd['ions'])
+    grid, shift = grid_for_qe(cell, pmd['kpoint_grid'], pmd.get('kpoint_shift', (0, 0, 0)))
+    relax_calc = PWInput(structure=cell.structure, pseudo=pseudopotentials, control=control,
+                         electrons=pmd['electrons'], system=system_for_qe(pmd['system'], cell), cell=pmd['cell'],
+                         kpoints_grid=grid, kpoints_shift=shift, ions=pmd['ions'])
     
-    relax_calc.write_file(f'./{workdir}/{prefix}_relax.in')
+    relax_calc.write_file(f'{workdir}/{prefix}_relax.in')
     
 def read_relax_output(prefix, workdir='./relax', out_filename=None, cif_dir=None, get_primitive=True):
-    import re
-    from pymatgen.core import Structure, Lattice
-    from pymatgen.symmetry.analyzer import SpacegroupAnalyzer
-    
     """
     Converts a vcrelax.out file to a CIF file.
     
@@ -970,13 +878,13 @@ def read_relax_output(prefix, workdir='./relax', out_filename=None, cif_dir=None
         coords_are_cartesian=False  # atomic positions are provided in crystal (fractional) coordinates
     )
     
-    print(structure)
+    logger.info('Structure read from %s:\n%s', file_path, structure)
     
     # Convert to the primitive structure if requested.
     if get_primitive:
         structure = SpacegroupAnalyzer(structure).find_primitive()
     else:
-        print('Primitive structure not chosen. Please double check your celldm and ibrav if using this structure in your next calculation.')
+        logger.info('Primitive structure not chosen. Please double check your celldm and ibrav if using this structure in your next calculation.')
     
     # Save the structure to a CIF file.
     structure.to(filename=f'{save_cif_dir}/{filename}.cif')

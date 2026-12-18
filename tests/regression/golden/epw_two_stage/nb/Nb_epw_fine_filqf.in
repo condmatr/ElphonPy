@@ -1,0 +1,39 @@
+&inputepw
+  outdir = './'
+  prefix = 'nb'
+  elph = .TRUE.
+  epbwrite = .FALSE.
+  epbread = .FALSE.
+  epwwrite = .FALSE.
+  epwread = .TRUE.
+  nbndsub = 12
+  wannierize = .FALSE.
+  num_iter = 8000
+  proj(1) = 'Nb:s;d'
+  dis_froz_min = 17.1588
+  dis_froz_max = 26.1588
+  iverbosity = 0
+  elecselfen = .TRUE.
+  phonselfen = .TRUE.
+  fsthick = 2
+  temps = 0.075
+  degaussw = 0.1
+  degaussq = 0.05
+  a2f = .TRUE.
+  dvscf_dir = '../phonons/save'
+  filqf = 'path_q.txt'
+
+
+  nk1 = 6
+  nk2 = 6
+  nk3 = 6
+  nq1 = 6
+  nq2 = 6
+  nq3 = 6
+  nkf1 = 48
+  nkf2 = 48
+  nkf3 = 48
+  nqf1 = 24
+  nqf2 = 24
+  nqf3 = 24
+/

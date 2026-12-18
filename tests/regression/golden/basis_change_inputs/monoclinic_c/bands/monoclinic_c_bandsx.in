@@ -1,0 +1,5 @@
+&bands
+  prefix = 'monoclinic_c'
+  outdir = './'
+  filband = 'monoclinic_c_band.dat'
+/

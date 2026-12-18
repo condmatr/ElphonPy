@@ -1,0 +1,20 @@
+<!-- header only (truncated copy for elphonpy tests) -->
+<PP_HEADER>
+   0                   Version Number
+  Nb                   Element
+   US                  Ultrasoft pseudopotential
+    T                  Nonlinear Core Correction
+SLA  PW   PBE  PBE     PBE  Exchange-Correlation functional
+   13.00000000000      Z valence
+ -117.18509514400      Total energy
+    0.00000    0.00000 Suggested cutoff for wfc and rho
+    2                  Max angular momentum component
+  887                  Number of points in mesh
+    5    6             Number of Wavefunctions, Number of Projectors
+ Wavefunctions         nl  l   occ
+                       4S  0  2.00
+                       4P  1  6.00
+                       4D  2  4.00
+                       5S  0  1.00
+                       5P  1  0.00
+</PP_HEADER>

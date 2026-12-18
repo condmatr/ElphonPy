@@ -1,0 +1,51 @@
+&inputepw
+  outdir = './'
+  prefix = 'nb'
+  elph = .TRUE.
+  epbwrite = .FALSE.
+  epbread = .FALSE.
+  epwwrite = .TRUE.
+  epwread = .FALSE.
+  nbndsub = 12
+  wannierize = .TRUE.
+  num_iter = 8000
+  proj(1) = 'Nb:s;d'
+  dis_froz_min = 17.1588
+  dis_froz_max = 26.1588
+  iverbosity = 0
+  elecselfen = .TRUE.
+  phonselfen = .TRUE.
+  fsthick = 2
+  temps = 0.075
+  degaussw = 0.05
+  degaussq = 0.05
+  a2f = .TRUE.
+  dvscf_dir = '../phonons/save'
+
+  wdata(1) = 'bands_plot = .TRUE.'
+  wdata(2) = 'begin kpoint_path'
+  wdata(3) = 'G 0.0 0.0 0.0 H 0.5 -0.5 0.5'
+  wdata(4) = 'H 0.5 -0.5 0.5 N 0.0 0.0 0.5'
+  wdata(5) = 'N 0.0 0.0 0.5 G 0.0 0.0 0.0'
+  wdata(6) = 'G 0.0 0.0 0.0 P 0.25 0.25 0.25'
+  wdata(7) = 'P 0.25 0.25 0.25 H 0.5 -0.5 0.5'
+  wdata(8) = 'end kpoint_path'
+  wdata(9) = 'bands_plot_format = gnuplot xmgrace'
+  wdata(10) = 'use_ws_distance = .TRUE.'
+  wdata(11) = 'dis_num_iter = 200'
+  wdata(12) = 'conv_tol = 0.0001'
+  wdata(13) = 'conv_window = 5'
+
+  nk1 = 6
+  nk2 = 6
+  nk3 = 6
+  nq1 = 6
+  nq2 = 6
+  nq3 = 6
+  nkf1 = 48
+  nkf2 = 48
+  nkf3 = 48
+  nqf1 = 24
+  nqf2 = 24
+  nqf3 = 24
+/

@@ -1,0 +1,26 @@
+{
+ "scf_input_gen": {
+  "return": null
+ },
+ "dict_after.scf": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "labi3"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ecutwfc": 75,
+   "ecutrho": 537
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   10,
+   10,
+   10
+  ]
+ }
+}

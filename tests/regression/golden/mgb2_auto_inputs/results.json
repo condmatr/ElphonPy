@@ -1,0 +1,87 @@
+{
+ "scf_input_gen.no_cutoffs": {
+  "exception": "ValueError: param_dict['system'] has no 'ecutwfc' or 'ecutrho': give both cutoffs (Ry). Pseudopotentials: B.pbe-n-kjpaw_psl.1.0.0.UPF (PAW), Mg.pbe-spnl-kjpaw_psl.1.0.0.UPF (PAW). Usually ecutrho = 4 x ecutwfc for norm-conserving (NC/SL) and 8-12 x ecutwfc for ultrasoft/PAW; converge them."
+ },
+ "scf_input_gen": {
+  "return": null
+ },
+ "dict_after.scf": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "mgb2"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ecutwfc": 70.0,
+   "ecutrho": 462.0
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   12,
+   12,
+   10
+  ],
+  "kpoint_shift": [
+   1,
+   1,
+   1
+  ]
+ },
+ "nscf_input_gen.explicit": {
+  "return": null
+ },
+ "dict_after.nscf": {
+  "control": {
+   "calculation": "nscf",
+   "prefix": "mgb2"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "nbnd": 20,
+   "ecutwfc": 70.0,
+   "ecutrho": 462.0
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   4,
+   4,
+   3
+  ],
+  "kpoint_shift": [
+   1,
+   1,
+   1
+  ]
+ },
+ "scf_input_gen.nbb2": {
+  "exception": "ValueError: param_dict['system'] has no 'ecutrho': give both cutoffs (Ry). Pseudopotentials: B.pbe-n-kjpaw_psl.1.0.0.UPF (PAW), Nb.upf (NC). Usually ecutrho = 4 x ecutwfc for norm-conserving (NC/SL) and 8-12 x ecutwfc for ultrasoft/PAW; converge them."
+ },
+ "dict_after.scf_nbb2": {
+  "control": {
+   "calculation": "scf",
+   "prefix": "nbb2"
+  },
+  "system": {
+   "occupations": "smearing",
+   "smearing": "mv",
+   "degauss": 0.02,
+   "ecutwfc": 47
+  },
+  "electrons": {
+   "conv_thr": 1e-10
+  },
+  "kpoint_grid": [
+   12,
+   12,
+   12
+  ]
+ }
+}

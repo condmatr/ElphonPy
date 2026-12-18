@@ -1,0 +1,5 @@
+&input
+ fildyn='nb.dyn',
+ zasr='simple',
+ flfrc='nb.666.fc',
+/

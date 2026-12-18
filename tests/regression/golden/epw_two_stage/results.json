@@ -1,0 +1,166 @@
+{
+ "nb.stage1": {
+  "return": null
+ },
+ "nb.stage1.warnings": [
+  "a2f = .TRUE. in the stage-1 EPW input: a2F integrates over a uniform q grid, but stage 1 uses the q-path. Compute a2F in stage 2 (epw_fine_input_gen)."
+ ],
+ "nb.stage1.dict_unchanged": true,
+ "nb.stage2": {
+  "return": null
+ },
+ "nb.stage2.warnings": [],
+ "nb.stage2.label": {
+  "return": null
+ },
+ "nb.stage2.label.warnings": [],
+ "nb.stage2.filqf": {
+  "return": null
+ },
+ "nb.stage2.filqf.warnings": [
+  "['filqf'] in the stage-2 EPW input: EPW then reads k/q-points from those files instead of the uniform fine grids nkf/nqf (needed for a2F and lambda)."
+ ],
+ "nb.stage2.dict_unchanged": true,
+ "nb.files": [
+  "Nb_epw_base.in",
+  "Nb_epw_fine.in",
+  "Nb_epw_fine_dw0.1.in",
+  "Nb_epw_fine_filqf.in",
+  "Nb_nscf.in",
+  "Nb_qpath.txt",
+  "Nb_scf.in"
+ ],
+ "nb.stage1.filqf": {
+  "return": null
+ },
+ "nb.stage1.filqf.warnings": [
+  "filqf = 'mine.txt' is replaced by the q-path file 'Nb_qpath.txt'."
+ ],
+ "nb.stage1.filqf.line": [
+  "filqf = 'Nb_qpath.txt'"
+ ],
+ "nb.stage1.missing": {
+  "exception": "ValueError: param_dict_epw['kq_grids'] is missing ['k_fine']; it needs ['k_coarse', 'q_coarse', 'k_fine']."
+ },
+ "nb.stage1.missing.warnings": [],
+ "nb.stage2.missing": {
+  "exception": "ValueError: param_dict_epw['kq_grids'] is missing ['k_fine']; it needs ['k_coarse', 'q_coarse', 'k_fine', 'q_fine']."
+ },
+ "nb.stage2.missing.warnings": [],
+ "nb.missing.dirs_created": [
+  false,
+  false
+ ],
+ "mgb2_gamma60.stage1": {
+  "return": null
+ },
+ "mgb2_gamma60.stage1.warnings": [],
+ "mgb2_gamma60.qpath.count": [
+  "20 crystal",
+  20
+ ],
+ "mgb2_gamma60.qpath_rotated": true,
+ "mgb2_gamma60.stage2": {
+  "return": null
+ },
+ "mgb2_gamma60.stage2.warnings": [],
+ "mgb2_gamma60.grids": {
+  "stage1": {
+   "nk": [
+    3,
+    3,
+    3
+   ],
+   "nq": [
+    3,
+    3,
+    3
+   ],
+   "nkf": [
+    12,
+    12,
+    12
+   ]
+  },
+  "stage2": {
+   "nk": [
+    3,
+    3,
+    3
+   ],
+   "nq": [
+    3,
+    3,
+    3
+   ],
+   "nkf": [
+    12,
+    12,
+    12
+   ],
+   "nqf": [
+    6,
+    6,
+    4
+   ]
+  }
+ },
+ "mgb2_gamma60.stage2.k_fine_same_kset": true,
+ "mgb2_gamma60.stage2.q_fine_same_kset": true,
+ "monoclinic_c.stage1": {
+  "return": null
+ },
+ "monoclinic_c.stage1.warnings": [],
+ "monoclinic_c.qpath.count": [
+  "15 crystal",
+  15
+ ],
+ "monoclinic_c.qpath_rotated": true,
+ "monoclinic_c.stage2": {
+  "return": null
+ },
+ "monoclinic_c.stage2.warnings": [],
+ "monoclinic_c.grids": {
+  "stage1": {
+   "nk": [
+    3,
+    3,
+    3
+   ],
+   "nq": [
+    3,
+    3,
+    3
+   ],
+   "nkf": [
+    12,
+    12,
+    12
+   ]
+  },
+  "stage2": {
+   "nk": [
+    3,
+    3,
+    3
+   ],
+   "nq": [
+    3,
+    3,
+    3
+   ],
+   "nkf": [
+    12,
+    12,
+    12
+   ],
+   "nqf": [
+    6,
+    6,
+    4
+   ]
+  }
+ },
+ "monoclinic_c.stage2.k_fine_same_kset": true,
+ "monoclinic_c.stage2.q_fine_same_kset": true
+}
