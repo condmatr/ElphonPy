@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased (develop, to be merged into master)
+## Unreleased
 
-Changes since master (`8828d60`, merge of PR #2). The last code the existing
+Nothing yet.
+
+## v0.3 (2026-12-18)
+
+Merged into master in PR #3. Changes since the previous master (`8828d60`,
+merge of PR #2). The last code the existing
 notebooks ran is tagged `pre-cleanup` (`5a617eb`); check out that tag if an
 old notebook must run unchanged.
 
